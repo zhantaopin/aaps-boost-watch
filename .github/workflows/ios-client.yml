@@ -34,9 +34,9 @@ on:
         default: Debug
         type: choice
         options: [Debug, Release]
-  push:
-    tags: ['v*', 'ios-*']
 
+# Manual only. macOS runners are billed at 10x, and a tag push that builds the Android apps
+# must not also start a half-hour iOS job.
 concurrency:
   group: ios-client-${{ github.ref }}
   cancel-in-progress: false
