@@ -4,8 +4,20 @@ Boost is an independently maintained variant of [AAPS](https://github.com/nights
 4.0.0 that adds the Boost APS plugin. It is not a release of, or supported by, the AAPS project.
 You build it yourself and you are responsible for how you use it. AGPL-3.0, as AAPS.
 
-This line is Boost 6.3.0: the V6 meal logic and the Boost high temp, with each SMB sized by the
+This line is Boost 6.3.3: the V6 meal logic and the Boost high temp, with each SMB sized by the
 Boost tiers as in Boost 6.2.0 for AAPS 3.4.2.6.
+
+6.3.3 changes the default of Boost max IOB to 12 U, which makes Boost use your max IOB (up to 12 U), and stops
+auto-config copying max IOB into it. A value you set lower is kept. It also lets the committed cap go
+up to 5.0 U, adds a light version of the Boost overview, and logs a night insulin-need check that
+never notifies. It otherwise doses as 6.3.2.
+
+6.3.2 sets the two SMB minutes settings to 15 (standard) and 20 (UAM) once, the first time Boost
+runs, and then leaves them to you. 6.3.1 lowered a higher value on every loop cycle, so neither
+could be raised. A value 6.3.1 lowered stays as it is until you change it. Settings imported from
+AAPS without Boost have both reset, so they start at 15 and 20 in the same way; settings from a
+Boost build keep theirs. 6.3.2 also keeps the night mode BG offset correction from 6.3.1, and
+otherwise doses as 6.3.1.
 
 ## Dosing changes from Boost 6.2.0
 
@@ -13,10 +25,10 @@ Boost tiers as in Boost 6.2.0 for AAPS 3.4.2.6.
   when you install this, and your sensitivity settings are converted once on the first loop cycle.
 - Percent scale is on at 200 % and no longer has a setting. Where 3.4 had stored it as off, it
   stays off.
-- The two "Max minutes of basal to limit SMB" settings are held at no more than 15 (standard) and
-  20 (UAM). Boost lowers a higher value and tells you; it never raises one. These settings limit
-  only the SMB that oref sizes: Tier 8, and every SMB while Boost is off, such as at night. V6's
-  meal doses and Boost's other tiers are not limited by them.
+- The two "Max minutes of basal to limit SMB" settings are set to 15 (standard) and 20 (UAM) the
+  first time Boost runs, and you can change them after that. These settings limit only the SMB that
+  oref sizes: Tier 8, and every SMB while Boost is off, such as at night. V6's meal doses and Boost's
+  other tiers are not limited by them.
 - In a meal state, V6 used to give its dose on a cycle where V1 had suspended for a low. It no
   longer does. V6's rapid-rise check now takes the largest of the latest change, the short average
   and the long average, as V1 does, where it used to take the latest change only.
@@ -40,11 +52,31 @@ Boost tiers as in Boost 6.2.0 for AAPS 3.4.2.6.
   been committed.
 - RECOVERING is capped at the committed cap, so it never gives more in one cycle than the meal state
   does.
+- Boost max IOB defaults to 12 U, its maximum. Every Boost dose is already held to your max IOB, so at
+  12 Boost uses your max IOB and follows it when it changes, stopping at 12 U when max IOB is higher.
+  Set a lower value to keep Boost doses below it. Auto-config no longer copies max IOB into it. When you install this, a value nobody chose
+  is moved to 12 once: the old default of 1.0, or the copy auto-config made. Any other value is kept.
+  For anyone who had 1.0 or an old copy, Boost can now give more insulin, up to their max IOB.
+- The committed cap can be set up to 5.0 U, where it stopped at 2.5 U. Auto-config still sets it no
+  higher than 2.5 U, so only you can set a larger value. Its default (0.5 U) is unchanged.
 
 ## Other changes
 
 - The APS screen has a Heart rate section and an Auto config section, which shows Boost's automatic
   settings in words.
+- With "Open the Boost overview at start" on, the app opens on the Boost overview and stays there
+  when a dialog such as Maintenance opens.
+- The Boost overview and widget no longer show a loop result older than 15 minutes as current.
+  Low-glucose suspend shows as LGS, and delta acceleration and profile % are shown again.
+- The tab row on the Boost overview holds Manage and the pump, APS, loop, BG source and NSClient
+  pages; every other screen is in the menu and search. "Show tabs on the Boost overview" hides it.
+- The V6 pre-meal target is shown and entered in your profile's units.
+- On the watch, the ranged glucose and DynISF complications go blank when the phone is out of
+  contact or the reading is old.
+- "Meal-detection Sensitivity" is renamed "Insulin budget scale". It works as before.
+- The Boost overview has a light version, which follows the AAPS colour scheme setting.
+- The insulin-need watch also checks insulin from midnight to 6 am over the last 3 nights against the
+  14 before. It only writes the result to the log (ndn= in the reason) and never notifies.
 
 ## Installing over your current build
 
