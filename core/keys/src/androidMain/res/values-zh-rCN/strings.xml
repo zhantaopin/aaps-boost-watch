@@ -471,14 +471,14 @@
     <string name="pref_title_boost_v5_redrive_baseline">重新驱动基线（内部）</string>
     <string name="pref_title_boost_v5_redrive_history">重新驱动历史（内部）</string>
     <string name="pref_title_boost_v5_redrive_summary">重新驱动摘要（内部）</string>
-    <string name="pref_title_boost_v5_sensitivity">进餐检测灵敏度</string>
+    <string name="pref_title_boost_v5_sensitivity">胰岛素预算比例</string>
     <string name="pref_title_boost_v5_state">状态（内部）</string>
     <string name="pref_title_boost_v5_tranche_fraction">确认分批：立即给予的比例</string>
     <string name="pref_title_boost_v5_tranche_threshold">确认分批：释放阈值</string>
     <string name="pref_title_boost_v5_velocity_budget_active">速度预算下限（高值尾部）</string>
     <string name="pref_title_boost_v6_pre_meal_lead_min">餐前提前时间（分钟）</string>
     <string name="pref_title_boost_v6_pre_meal_target">餐前预判目标</string>
-    <string name="pref_title_boost_v6_pre_meal_target_mgdl">餐前目标（mg/dL）</string>
+    <string name="pref_title_boost_v6_pre_meal_target_mgdl">餐前目标</string>
     <string name="pref_title_boost_vwa_tdd_shadow_state">VWA TDD 影子状态（内部）</string>
     <string name="pref_title_boost_wake_hr_hysteresis_min">醒来确认窗口（分钟）</string>
     <!--    Boost summaries-->
@@ -529,7 +529,7 @@
     <string name="pref_summary_boost_activity_shadow_enabled" formatted="false">仅记录：绝不改变给药。从 Health Connect 读取每日步数（单一来源，已去重），学习您的个人步数基线，并将活动/不活动灵敏度修正将会产生的结果记录到 Nightscout（例如高活动日之后的“wouldΔISF +12%”）。需要授予 Health Connect 读取步数权限。用于为未来功能收集数据。</string>
     <string name="pref_summary_boost_cumulative_smb_cap60_min">在任何连续的 60 分钟窗口内可输注的 SMB 胰岛素总量（U）。用于在持续上升期间限制胰岛素叠加。设为 0 可禁用。出厂默认：10 U（非约束性）；自动配置会根据您自己的历史收紧该值（已确认上限 + 2× 已承诺上限）。</string>
     <string name="pref_summary_boost_post_rescue_tight_ramp_trial" formatted="false">用户内试验。在随机化治疗日，补救后反弹防护上限设为 60%，并在整个窗口内生效，而不是在高于 170 mg/dL 时关闭。两种分支输注的胰岛素都不会多于当前行为。除非您已入组，否则请保持关闭。</string>
-    <string name="pref_summary_boost_v5_aggression">缩放进餐确认（CONFIRMED）时的追赶剂量。1.0 = 校准默认值；更低 = 更温和的确认剂量，更高 = 更激进。范围 0.7-1.3。</string>
+    <string name="pref_summary_boost_v5_aggression">缩放进餐确认（CONFIRMED）时的追赶剂量。1.0 = 校准默认值；更低 = 更温和的确认剂量，更高 = 更激进。范围 0.7-1.6。</string>
     <string name="pref_summary_boost_v5_hypo_caution">ML 低血糖风险抑制下限的乘数。1.0 = 默认；对于低血糖感知障碍或近期发生严重低血糖者，可提高至 2.0。范围 1.0-2.0。</string>
     <string name="pref_summary_boost_v5_sensitivity">缩放每个周期的胰岛素（激进）预算。1.0 = 默认；敏感用户低于 1.0，抵抗用户高于 1.0。范围 0.8–1.2。</string>
     <string name="pref_summary_boost_v5_confirmed_cap_u">已确认进餐 SMB 的硬性上限。默认：2.5 U</string>

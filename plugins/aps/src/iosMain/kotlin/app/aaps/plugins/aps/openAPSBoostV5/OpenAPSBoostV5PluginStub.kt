@@ -134,7 +134,7 @@ class OpenAPSBoostV5PluginStub(
                     DoubleKey.ApsBoostV5TrancheFraction,
                     DoubleKey.ApsBoostV5TrancheThreshold,
                     BooleanKey.ApsBoostV6PreMealTarget,
-                    DoubleKey.ApsBoostV6PreMealTargetMgdl,
+                    UnitDoubleKey.ApsBoostV6PreMealTargetMgdl,
                     DoubleKey.ApsBoostV6PreMealLeadMin,
 
                     // V1 SMB sizing (V6 caps base SMB on these)
@@ -298,7 +298,7 @@ class OpenAPSBoostV5PluginStub(
             DoubleKey.ApsBoostV5TrancheFraction,
             DoubleKey.ApsBoostV5TrancheThreshold,
             BooleanKey.ApsBoostV6PreMealTarget,
-            DoubleKey.ApsBoostV6PreMealTargetMgdl,
+            UnitDoubleKey.ApsBoostV6PreMealTargetMgdl,
             DoubleKey.ApsBoostV6PreMealLeadMin,
             // V1 SMB sizing
             DoubleKey.ApsBoostInsulinReqPct,

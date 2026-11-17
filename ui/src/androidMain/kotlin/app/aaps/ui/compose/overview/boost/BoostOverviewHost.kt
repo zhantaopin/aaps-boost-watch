@@ -92,7 +92,9 @@ fun BoostOverviewHost(
     onNavigate: (NavigationRequest) -> Unit,
     onBoostDetails: () -> Unit,
     onActionsError: (String, String) -> Unit,
-    onNotificationActionClick: (AapsNotification) -> Unit
+    onNotificationActionClick: (AapsNotification) -> Unit,
+    autoShowNotificationSheet: Boolean = false,
+    onAutoShowConsumed: () -> Unit = {}
 ) {
     val treatmentState by treatmentViewModel.uiState.collectAsStateWithLifecycle()
     val loopState by loopActionViewModel.uiState.collectAsStateWithLifecycle()
@@ -100,10 +102,18 @@ fun BoostOverviewHost(
     val pumpStatusBanner by pumpCommunicationStatus.statusBannerFlow.collectAsStateWithLifecycle()
     val notifications by notificationManager.notifications.collectAsStateWithLifecycle()
     val mainState by mainViewModel.uiState.collectAsStateWithLifecycle()
+    val showPanelTabs by boostViewModel.showPanelTabs.collectAsStateWithLifecycle()
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
     var showNotificationSheet by rememberSaveable { mutableStateOf(false) }
+    // As on the 4.0 overview: an important notification opens the sheet when the app comes to the front.
+    LaunchedEffect(autoShowNotificationSheet) {
+        if (autoShowNotificationSheet) {
+            showNotificationSheet = true
+            onAutoShowConsumed()
+        }
+    }
     var showLoopActionSheet by rememberSaveable { mutableStateOf(false) }
     val manageSheetState = ManageSheetHost(
         manageViewModel = manageViewModel,
@@ -169,7 +179,7 @@ fun BoostOverviewHost(
                 onSceneClick = { showSceneSheet = true },
                 modifier = Modifier.systemBarsPadding(),
                 panelTabs = {
-                    BoostPanelTabs(
+                    if (showPanelTabs) BoostPanelTabs(
                         plugins = panelPlugins,
                         isTreatmentsEnabled = mainState.isProfileLoaded,
                         activeScene = activeScene != null,

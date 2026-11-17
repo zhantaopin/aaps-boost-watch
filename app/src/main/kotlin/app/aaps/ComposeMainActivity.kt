@@ -688,7 +688,9 @@ class ComposeMainActivity : MetroAppCompatActivity() {
                     onActionsError = { comment, title -> uiInteraction.runAlarm(comment, title, AlarmSound.BOLUS_ERROR) },
                     onNavigate = onBoostNavigate,
                     onBoostDetails = { activePlugin.activeAPS?.let { aps -> aps::class.simpleName }?.let { handleNavigationRequest(NavigationRequest.Plugin(it), navController) } },
-                    onNotificationActionClick = { notification -> handleNotificationAction(notification.id, navController) }
+                    onNotificationActionClick = { notification -> handleNotificationAction(notification.id, navController) },
+                    autoShowNotificationSheet = _autoShowNotifications.value,
+                    onAutoShowConsumed = { _autoShowNotifications.value = false }
                 )
             }
         }

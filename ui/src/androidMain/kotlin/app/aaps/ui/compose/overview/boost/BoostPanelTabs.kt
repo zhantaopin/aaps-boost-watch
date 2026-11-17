@@ -18,26 +18,29 @@ import androidx.compose.ui.unit.sp
 import app.aaps.core.data.plugin.PluginType
 import app.aaps.core.interfaces.navigation.ElementType
 import app.aaps.core.interfaces.plugin.PluginBase
+import app.aaps.core.interfaces.sync.NsClient
 import app.aaps.core.ui.compose.navigation.label
 import app.aaps.core.ui.compose.stringResourceOrNull
 
-/** The order 3.4 kept its plugin tabs in, near enough: the device first, the integrations last. */
-private val PANEL_TYPE_ORDER = listOf(
-    PluginType.PUMP, PluginType.APS, PluginType.LOOP, PluginType.BGSOURCE, PluginType.SENSITIVITY,
-    PluginType.SMOOTHING, PluginType.CALIBRATION, PluginType.CONSTRAINTS, PluginType.SYNC, PluginType.GENERAL
-)
+/**
+ * The plugin pages that get a tab, device first. Sensitivity, smoothing, constraints and the other sync
+ * plugins are opened rarely and stay in the drawer and search, so the strip stays short.
+ */
+private val PANEL_TYPE_ORDER = listOf(PluginType.PUMP, PluginType.APS, PluginType.LOOP, PluginType.BGSOURCE, PluginType.SYNC)
 
-/** The plugins with a page of their own, by the rule the quick-launch list and search use. */
+/** The plugins with a page of their own, by the rule the quick-launch list and search use. Of the sync plugins, only NSClient. */
 fun boostPanelPlugins(plugins: List<PluginBase>): List<PluginBase> =
     plugins
         .filter { it.isEnabled(it.pluginDescription.mainType) && it.hasComposeContent() && it.showInList() }
+        .filter { it.pluginDescription.mainType in PANEL_TYPE_ORDER && (it.pluginDescription.mainType != PluginType.SYNC || it is NsClient) }
         .sortedBy { PANEL_TYPE_ORDER.indexOf(it.pluginDescription.mainType) }
 
 private class BoostPanelTab(val label: String, val onClick: () -> Unit, val active: Boolean = false)
 
 /**
- * The panels 3.4 kept as tabs, one tap from the overview. Each opens its own screen and Back returns,
- * so the overview needs no pager and the graph keeps its sideways gestures.
+ * Manage, Scenes and the main plugin pages, one tap from the overview. Every other screen is in the
+ * drawer and search. Each tab opens its own screen and Back returns, so the overview needs no pager and
+ * the graph keeps its sideways gestures.
  */
 @Composable
 internal fun BoostPanelTabs(
@@ -50,24 +53,11 @@ internal fun BoostPanelTabs(
     onPlugin: (PluginBase) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    @Composable
-    fun element(type: ElementType) = BoostPanelTab(stringResourceOrNull(type.label()).orEmpty(), { onElement(type) })
-
     val tabs = buildList {
         add(BoostPanelTab(actionsLabel, onActions))
-        // The drawer holds Treatments back until there is a profile, for the same reason.
-        if (isTreatmentsEnabled) add(element(ElementType.TREATMENTS))
-        add(element(ElementType.INSULIN_MANAGEMENT))
-        add(element(ElementType.PROFILE_MANAGEMENT))
-        add(element(ElementType.AUTOMATION_MANAGEMENT))
         // Scenes sit next to automation: the tab doubles as the "a scene is running" light.
         add(BoostPanelTab(stringResourceOrNull(ElementType.SCENE_MANAGEMENT.label()).orEmpty(), { onElement(ElementType.SCENE_MANAGEMENT) }, active = activeScene))
-        add(element(ElementType.FOOD_MANAGEMENT))
-        add(element(ElementType.STATISTICS))
-        add(element(ElementType.HISTORY_BROWSER))
         plugins.forEach { plugin -> add(BoostPanelTab(plugin.name, { onPlugin(plugin) })) }
-        add(element(ElementType.MAINTENANCE))
-        add(element(ElementType.CONFIGURATION))
     }
 
     LazyRow(modifier = modifier.fillMaxWidth().background(BoostV2Colors.cardBackground)) {
