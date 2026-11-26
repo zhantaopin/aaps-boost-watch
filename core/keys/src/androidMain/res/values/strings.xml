@@ -39,6 +39,16 @@
     <string name="pref_title_alert_override_dnd">Override Do Not Disturb mode</string>
     <string name="pref_summary_alert_override_dnd">On: alarms ring even when the phone is silent or in Do Not Disturb. Off: alarms do not ring then. In Do Not Disturb they only vibrate.</string>
 
+    <!-- BG voice announcer preferences -->
+    <string name="pref_title_bg_announcer_tts">Speak BG value (TTS)</string>
+    <string name="pref_summary_bg_announcer_tts">When a new BG is above the high mark or below the low mark, speak it out loud, e.g. "BG 12.5, high".</string>
+    <string name="pref_title_bg_announcer_alarm_sound">Play alarm sound</string>
+    <string name="pref_summary_bg_announcer_alarm_sound">Play the built-in alarm tone when a new BG is out of range. Uses the alarm volume.</string>
+    <string name="pref_title_bg_announcer_custom_music">Play custom music</string>
+    <string name="pref_summary_bg_announcer_custom_music">Play the audio file chosen below instead of the built-in alarm tone.</string>
+    <string name="pref_title_bg_announcer_repeat_count">Repeat announcements</string>
+    <string name="pref_summary_bg_announcer_repeat_count">How many times each out-of-range BG is announced (1-5).</string>
+
     <!-- BG Source preferences -->
     <string name="pref_title_bg_source_upload_to_ns">Upload BG data to NS</string>
     <string name="pref_title_bg_source_create_sensor_change">Log sensor change</string>

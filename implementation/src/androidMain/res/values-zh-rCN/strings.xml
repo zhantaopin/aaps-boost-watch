@@ -109,4 +109,8 @@
     <string name="google_drive_download_error">下载文件时出错： %1$s</string>
     <string name="google_drive_authorized">Google Drive 已授权</string>
     <string name="google_drive_reauth_required">请清除设置并重新授权 Google Drive</string>
+
+    <!-- BG voice announcer -->
+    <string name="bg_announcer_speak_high">血糖%1$s，偏高</string>
+    <string name="bg_announcer_speak_low">血糖%1$s，偏低</string>
 </resources>

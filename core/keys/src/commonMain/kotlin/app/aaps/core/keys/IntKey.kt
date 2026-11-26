@@ -413,6 +413,14 @@ enum class IntKey(
         dependency = BooleanKey.AlertPumpUnreachable,
         unitType = UnitType.MIN
     ),
+    BgAnnouncerRepeatCount(
+        key = "bg_announcer_repeat_count",
+        defaultValue = 1,
+        min = 1,
+        max = 5,
+        title = KeysStrings.pref_title_bg_announcer_repeat_count,
+        summary = KeysStrings.pref_summary_bg_announcer_repeat_count
+    ),
 
     AutotuneDefaultTuneDays(key = "autotune_default_tune_days", defaultValue = 5, min = 1, max = 30, title = KeysStrings.pref_title_autotune_days, summary = KeysStrings.autotune_default_tune_days_summary, unitType = UnitType.DAYS),
 

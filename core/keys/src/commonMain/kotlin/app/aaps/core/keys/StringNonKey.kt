@@ -123,4 +123,9 @@ enum class StringNonKey(
     NsClientControlMasterSigningKey(key = "nsclient_control_master_signing_key", defaultValue = "", exportable = false),
     NsClientControlMasterSigningKeyUrl(key = "nsclient_control_master_signing_key_url", defaultValue = "", exportable = false),
 
+    // SAF content URI of the user-chosen announcement audio for the BG voice announcer. NOT
+    // exportable: the document permission grant is per device, so a restored URI on another phone
+    // (or after a reset) cannot be opened - the picker has to run again there anyway.
+    BgAnnouncerAudioUri(key = "bg_announcer_audio_uri", defaultValue = "", exportable = false),
+
 }

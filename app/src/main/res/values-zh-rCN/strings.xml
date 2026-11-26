@@ -22,4 +22,14 @@
     <string name="settings_unreadable_confirm_title">以空的设置开始吗？</string>
     <string name="settings_unreadable_confirm_text">无法读取的设置文件将被重命名并保留。所有设置将从默认值开始。随后您可重新设置 AAPS，或导入设置导出文件。</string>
     <string name="settings_unreadable_notification">AAPS 未运行。请打开 AAPS 以查看该怎么做。</string>
+
+    <!-- BG voice announcer -->
+    <string name="bg_announcer_plugin_name">血糖语音播报</string>
+    <string name="bg_announcer_plugin_description">新血糖高于高标记或低于低标记时，语音播报或播放提示音。跟随闹钟音量。</string>
+    <string name="bg_announcer_pick_audio">选择播报音乐</string>
+    <string name="bg_announcer_pick_audio_summary">选择用于"自定义音乐"播报的音频文件</string>
+    <string name="bg_announcer_audio_picker_title">播报音乐</string>
+    <string name="bg_announcer_audio_none">未选择音频文件</string>
+    <string name="bg_announcer_audio_selected">已选择：%1$s</string>
+    <string name="bg_announcer_audio_clear">清除选择</string>
 </resources>

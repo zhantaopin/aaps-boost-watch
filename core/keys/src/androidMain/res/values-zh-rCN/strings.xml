@@ -32,6 +32,15 @@
     <string name="pref_title_alert_urgent_as_android_notification">紧急警报以安卓通知形式提醒</string>
     <string name="pref_title_alert_increase_volume">逐步提高通知音量</string>
     <string name="pref_title_alert_override_dnd">覆盖勿扰模式</string>
+    <!-- BG voice announcer preferences -->
+    <string name="pref_title_bg_announcer_tts">语音播报血糖值 (TTS)</string>
+    <string name="pref_summary_bg_announcer_tts">新血糖高于高标记或低于低标记时，语音播报，如"血糖 12.5，偏高"。</string>
+    <string name="pref_title_bg_announcer_alarm_sound">播放报警提示音</string>
+    <string name="pref_summary_bg_announcer_alarm_sound">新血糖超出范围时播放内置报警音。使用闹钟音量。</string>
+    <string name="pref_title_bg_announcer_custom_music">播放自定义音乐</string>
+    <string name="pref_summary_bg_announcer_custom_music">新血糖超出范围时播放下方选择的音频文件，代替内置报警音。</string>
+    <string name="pref_title_bg_announcer_repeat_count">播报重复次数</string>
+    <string name="pref_summary_bg_announcer_repeat_count">每次超范围血糖的播报次数 (1-5)。</string>
     <!-- BG Source preferences -->
     <string name="pref_title_bg_source_upload_to_ns">上传血糖数据到 NS</string>
     <string name="pref_title_bg_source_create_sensor_change">记录传感器更换</string>

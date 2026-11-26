@@ -90,6 +90,22 @@ enum class BooleanKey(
     AlertIncreaseVolume("gradually_increase_notification_volume", true, KeysStrings.pref_title_alert_increase_volume),
     AlertOverrideDoNotDisturb("alert_override_dnd", true, KeysStrings.pref_title_alert_override_dnd, KeysStrings.pref_summary_alert_override_dnd, defaultedBySM = true),
 
+    // BG voice announcer (app-module plugin): what happens when a new BG lands outside the
+    // overview high/low marks. Android only - the plugin that draws these lives in the app module,
+    // so the platforms flag is belt and braces, not the gate.
+    BgAnnouncerTts(
+        key = "bg_announcer_tts", defaultValue = true, title = KeysStrings.pref_title_bg_announcer_tts, summary = KeysStrings.pref_summary_bg_announcer_tts,
+        platforms = AppPlatform.ANDROID_ONLY
+    ),
+    BgAnnouncerAlarmSound(
+        key = "bg_announcer_alarm_sound", defaultValue = false, title = KeysStrings.pref_title_bg_announcer_alarm_sound, summary = KeysStrings.pref_summary_bg_announcer_alarm_sound,
+        platforms = AppPlatform.ANDROID_ONLY
+    ),
+    BgAnnouncerCustomMusic(
+        key = "bg_announcer_custom_music", defaultValue = false, title = KeysStrings.pref_title_bg_announcer_custom_music, summary = KeysStrings.pref_summary_bg_announcer_custom_music,
+        platforms = AppPlatform.ANDROID_ONLY
+    ),
+
     BgSourceUploadToNs("dexcomg5_nsupload", true, KeysStrings.pref_title_bg_source_upload_to_ns, defaultedBySM = true, hideParentScreenIfHidden = true, defaultedByHardenedMode = true),
     BgSourceCreateSensorChange("dexcom_lognssensorchange", true, KeysStrings.pref_title_bg_source_create_sensor_change, KeysStrings.pref_summary_bg_source_create_sensor_change, defaultedBySM = true),
     BgSourceRandomBgRandomize("randombg_randomize", true, KeysStrings.pref_title_random_bg_randomize, KeysStrings.pref_summary_random_bg_randomize, defaultedBySM = true),

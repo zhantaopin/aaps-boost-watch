@@ -24,4 +24,14 @@
     <string name="settings_unreadable_confirm_text">The unreadable settings file is renamed and kept. All settings start from their defaults. Then you set up AAPS again or import a settings export.</string>
     <string name="settings_unreadable_notification">AAPS is not running. Open AAPS to see what to do.</string>
 
+    <!-- BG voice announcer -->
+    <string name="bg_announcer_plugin_name">BG voice announcer</string>
+    <string name="bg_announcer_plugin_description">Announces or plays a sound when a new BG value is above the high mark or below the low mark. Follows the alarm volume.</string>
+    <string name="bg_announcer_pick_audio">Choose announcement audio</string>
+    <string name="bg_announcer_pick_audio_summary">Pick the audio file played for the custom music announcement</string>
+    <string name="bg_announcer_audio_picker_title">Announcement audio</string>
+    <string name="bg_announcer_audio_none">No audio file selected</string>
+    <string name="bg_announcer_audio_selected" comment="%1$s is the audio file name">Selected: %1$s</string>
+    <string name="bg_announcer_audio_clear">Clear selection</string>
+
 </resources>
