@@ -1,253 +1,223 @@
-# Boost in AAPS 4.0
+# AAPS 4.0 上的 Boost
 
-Boost is an independently maintained variant of [AAPS](https://github.com/nightscout/AndroidAPS)
-4.0.0 that adds the Boost APS plugin. It is not a release of, or supported by, the AAPS project.
-You build it yourself and you are responsible for how you use it. AGPL-3.0, as AAPS.
+Boost 是 [AAPS](https://github.com/nightscout/AndroidAPS) 4.0.0 的独立维护变体，加入了 Boost
+APS 插件。它不是 AAPS 项目的发布版，也不受 AAPS 项目支持。你需要自行构建，并对使用方式负责。
+许可证与 AAPS 相同（AGPL-3.0）。
 
-This line is Boost 6.4.0 on AAPS 4.0.0: the V6 meal logic and the Boost high temp, with each SMB
-sized by the Boost tiers, the same tier structure Boost 6.2.0 introduced back on AAPS 3.4.2.6.
+本线为 AAPS 4.0.0 上的 **Boost 6.4.0**：包含 V6 餐食逻辑与 Boost 高温临时目标，每个 SMB 按
+Boost 分级（tiers）定量，分级结构与 Boost 6.2.0 在 AAPS 3.4.2.6 上引入的一致。
 
-6.4.0 removes Circadian ISF. With it on, ISF was multiplied by a fixed curve that did not depend on
-the person: by 0.49 to 0.84 from 02:00 to 12:59, which gave more insulin, and by more than 1 at 13:00,
-14:00 and 23:00 to 01:59, which gave less. It was off by default. If you had it on, ISF no longer
-changes with the hour, so you get less insulin from 02:00 to 12:59 and more at 13:00 to 14:59 and
-23:00 to 01:59 than before.
+6.4.0 移除了昼夜节律 ISF（Circadian ISF）。开启时，ISF 会乘以一条与个人无关的固定曲线：
+02:00–12:59 乘 0.49–0.84（给更多胰岛素），13:00、14:00 与 23:00–01:59 乘大于 1 的系数（给更
+少）。该功能默认关闭。如果你曾开启，现在 ISF 不再随时段变化：02:00–12:59 的胰岛素会比以前
+少，13:00–14:59 与 23:00–01:59 会比以前多。
 
-6.4.0 also adds two entries under Boost V6 Advanced settings. Reset auto-config values puts every
-auto-config setting that has been raised, by hand or by auto-config, back to its auto-config default,
-and leaves settings that have been lowered where they are. Re-run auto-config then sets the settings
-that are at their default from your last 14 days, as auto-config does on a new install, and keeps the
-others. A 60-minute cumulative cap that auto-config set is worked out again from the new caps. Re-run
-is allowed straight after a reset, or 5 days after auto-config last ran. Each first shows every
-setting with its value now and its new value, and changes nothing until you confirm. Max IOB, Boost
-max IOB and your other settings are not changed. Export your settings first if you may want your
-current values back.
+6.4.0 还在 Boost V6 高级设置下新增两项。**重置自动配置值**（Reset auto-config values）把所有
+被抬高过的 auto-config 设置（无论手动还是自动抬高）恢复到其自动配置默认值，被调低的设置保持
+不动。**重跑自动配置**（Re-run auto-config）基于你最近 14 天的数据，对处于默认值的设置重新推
+导（与全新安装时 auto-config 的做法相同），其余保持不变。auto-config 设定的 60 分钟累计上限
+会按新上限重新推导。重跑在重置后立即可用，或在 auto-config 最近一次运行 5 天后可用。两项操作
+都会先列出每个设置的当前值与新值，你确认之前不会改动任何东西。最大 IOB、Boost 最大 IOB 以及
+你的其他设置不受影响。如果你可能想恢复当前值，请先导出设置。
 
-6.4.0 also keeps Boost on under its own post-exercise recovery target. That target is a high temp
-target, so in 6.3.3 it switched Boost off, and with "Enable SMB with high temp target" off there was
-no SMB at all, so the SMB Reduction Factor never acted. Now, inside the recovery window, every SMB is
-held to the Boost bolus cap times the SMB Reduction Factor and a temp basal above the current basal
-is multiplied by it. If you use Post-Exercise Recovery with "Allow Boost with High Temp Targets" and
-"Enable SMB with high temp target" both off, the defaults, this gives more insulin after exercise than
-6.3.3. With either of them on, SMBs already ran under the target and were not capped, so they are now
-smaller, and for everyone the temp basal under the target is lower than in 6.3.3. A temp target you
-set yourself still switches Boost off. 6.4.0 also ends the morning lie-in hold when no step source can be read. Otherwise it
-doses as 6.3.3.
+6.4.0 还让 Boost 在其自身的**运动后恢复目标**（post-exercise recovery target）下保持运行。该
+目标属于高温临时目标，在 6.3.3 里它会关掉 Boost；若"高温临时目标时启用 SMB"也处于关闭状态，
+则完全没有 SMB，SMB Reduction Factor 从不生效。现在，在恢复窗口内，每个 SMB 都被限制在
+Boost 大剂量上限 × SMB Reduction Factor 以内，高于当前基础率的高临时基础率也乘以该系数。如
+果你使用运动后恢复（Post-Exercise Recovery），且"高温临时目标允许 Boost"与"高温临时目标时
+启用 SMB"都保持关闭（即默认值），恢复期给出的胰岛素会比 6.3.3 更多；两者任一开启时，SMB 本
+来就在该目标下运行且未受限制，因此现在会变小；对所有人，该目标下的临时基础率都低于 6.3.3。
+你自己设置的临时目标仍然会关闭 Boost。6.4.0 还在无步数来源可读时结束晨间赖床保持（morning
+lie-in hold）。其余情况下剂量行为与 6.3.3 相同。
 
-6.3.3 changes the default of Boost max IOB to 12 U, which makes Boost use your max IOB (up to 12 U), and stops
-auto-config copying max IOB into it. A value you set lower is kept. It also lets the committed cap go
-up to 5.0 U, keeps the sleep detector from starting sleep before your night start when no heart rate
-reaches the phone, adds a light version of the Boost overview, and logs a night insulin-need check
-that never notifies. It otherwise doses as 6.3.2.
+6.3.3 把 Boost 最大 IOB 的默认值改为 12 U，使 Boost 使用你的最大 IOB（至多 12 U），并停止
+auto-config 把最大 IOB 拷贝进去。你手动设置的较低值会保留。它还允许提交（committed）上限最
+高设到 5.0 U，在无心率数据到达手机时防止睡眠检测器在夜间开始时刻之前启动睡眠，为 Boost 概览
+增加了浅色版，并记录一条从不通知的夜间胰岛素需求检查。其余剂量行为与 6.3.2 相同。
 
-6.3.2 sets the two SMB minutes settings to 15 (standard) and 20 (UAM) once, the first time Boost
-runs, and then leaves them to you. 6.3.1 lowered a higher value on every loop cycle, so neither
-could be raised. A value 6.3.1 lowered stays as it is until you change it. Settings imported from
-AAPS without Boost have both reset, so they start at 15 and 20 in the same way; settings from a
-Boost build keep theirs. 6.3.2 also keeps the night mode BG offset correction from 6.3.1, and
-otherwise doses as 6.3.1.
+6.3.2 在 Boost 首次运行时一次性把两个"SMB 最长基础时长（分钟）"设为 15（标准）与 20
+（UAM），此后交由你自己调整。6.3.1 曾在每个循环周期压低较高的值，导致两者都无法上调。被
+6.3.1 压低过的值将保持原样，直到你修改。从无 Boost 的 AAPS 导入的设置里，两者都会被重置，因
+此同样从 15 与 20 起步；从 Boost 构建导入的设置则保留原值。6.3.2 同时保留 6.3.1 的夜间模式
+血糖偏移修正，其余与 6.3.1 相同。
 
-## This fork
+## 本 fork
 
-This repository builds upstream Boost 6.4.0 with these local additions:
+本仓库在上游 Boost 6.4.0 的基础上加入以下本地内容：
 
-- **Android 8.1+ (API 27) support.** Upstream 6.4.0 requires Android 12; this build is statically
-  gated back to API 27 (Keystore exception classes, foreground-service and language-setting calls
-  all version-gated; lint reports no NewApi findings).
-- **iOS client enhancements.** The Boost V5 settings screen groups the generic engine settings
-  exactly as the Android screen does (Default AAPS Settings, the SMB gating and safety limits, the
-  absorption multipliers - 16 keys, all Bidirectional), and the overview shows the Boost V5
-  state-machine strip (空闲/IDLE, 观察中/OBSERVING, 加量中/CONFIRMED, 覆盖中/COMMITTED, 收尾中/RECOVERING),
-  read straight off the master's devicestatus upload.
-- **The 6.3.x line lives on in branches**: `api27` and `api27-6.3.3` keep the 6.3.3 build for
-  devices that still run it; `feat/bg-voice-announcer` carries the voice-announcer experiment.
-- Builds run in this repository's Actions (see below) and land on tagged releases - the current
-  one is [`v6.4.0-boost`](../../releases/tag/v6.4.0-boost).
+- **Android 8.1+（API 27）支持。** 上游 6.4.0 要求 Android 12；本构建通过静态门控回到
+  API 27（Keystore 异常类、前台服务与语言设置调用全部按版本门控；lint 无 NewApi 报告）。
+- **iOS 客户端增强。** Boost V5 设置页与 Android 页面一样按组收纳通用引擎设置（默认 AAPS
+  设置、SMB 触发与安全限制、吸收倍数——共 16 个键，全部为 Bidirectional 双向同步），概览页
+  显示 Boost V5 状态机条（空闲/IDLE、观察中/OBSERVING、加量中/CONFIRMED、覆盖中/COMMITTED、
+  收尾中/RECOVERING），直接读取主控经 devicestatus 上传的状态。
+- **6.3.x 线在分支中延续**：`api27` 与 `api27-6.3.3` 保留 6.3.3 构建，供仍在使用该版本的设备
+  使用；`feat/bg-voice-announcer` 承载语音播报实验功能。
+- 构建在本仓库的 Actions 中运行（见下文），产物落到 tag 发布——当前为
+  [`v6.4.0-boost`](../../releases/tag/v6.4.0-boost)。
 
-## Dosing changes from Boost 6.2.0
+## 相对 Boost 6.2.0 的剂量变化
 
-- There is one Boost plugin, and it runs V6. If you ran plain Boost on 3.4, you move to V6 dosing
-  when you install this, and your sensitivity settings are converted once on the first loop cycle.
-- Percent scale is on at 200 % and no longer has a setting. Where 3.4 had stored it as off, it
-  stays off.
-- The two "Max minutes of basal to limit SMB" settings are set to 15 (standard) and 20 (UAM) the
-  first time Boost runs, and you can change them after that. These settings limit only the SMB that
-  oref sizes: Tier 8, and every SMB while Boost is off, such as at night. V6's meal doses and Boost's
-  other tiers are not limited by them.
-- In a meal state, V6 used to give its dose on a cycle where V1 had suspended for a low. It no
-  longer does. V6's rapid-rise check now takes the largest of the latest change, the short average
-  and the long average, as V1 does, where it used to take the latest change only.
-- The lowering of the low-glucose threshold on an accelerating rise needs glucose to be rising, and
-  never goes below your low-glucose setting.
-- Hypo Caution above 1.0 lowers the smallest dose V6 keeps when the hypo risk is high.
-- Sleep detection:
-  - A sleep that begins in the 90 minutes before your night window is held, unless steps, or heart
-    rate with steps, show you are up again.
-  - In the 90 minutes before your night ends, walking ends sleep: steps over the last hour reaching
-    your sleep-in steps setting, with at least 100 of them in the last 15 minutes.
-  - Watch steps are assessed more conservatively, each step being counted once.
-  - Health Connect step top-ups no longer count as a reason to wake.
-- The insulin-need watch compares the last 5 days with your usual, at 1.5 standard deviations.
-- During a meal, V6 used to move to its cautious state (RECOVERING, 0.4× of the dose) as soon as a
-  rise slowed, while glucose was still climbing. It now stays in the meal state until the rise is
-  below 3 mg/dL (0.17 mmol/L) per 5 minutes, and returns to it when glucose rises faster than
-  8 mg/dL (0.44 mmol/L) per 5 minutes.
-- The early primer starts on a sustained rise, a short average of at least 3 mg/dL (0.17 mmol/L) per
-  5 minutes, where it used to need acceleration. It no longer fires on a second rise once a meal has
-  been committed.
-- RECOVERING is capped at the committed cap, so it never gives more in one cycle than the meal state
-  does.
-- Boost max IOB defaults to 12 U, its maximum. Every Boost dose is already held to your max IOB, so at
-  12 Boost uses your max IOB and follows it when it changes, stopping at 12 U when max IOB is higher.
-  Set a lower value to keep Boost doses below it. Auto-config no longer copies max IOB into it. When you install this, a value nobody chose
-  is moved to 12 once: the old default of 1.0, or the copy auto-config made. Any other value is kept.
-  For anyone who had 1.0 or an old copy, Boost can now give more insulin, up to their max IOB.
-- The committed cap can be set up to 5.0 U, where it stopped at 2.5 U, and auto-config uses the same
-  range. Auto-config sets it from your history as the larger of your typical SMB and a fortieth of
-  your total daily dose, so it goes above 2.5 U only when your daily dose is above about 100 U or
-  your typical SMB is above 2.5 U. The weekly re-derivation moves the cap you have, including one you
-  set, with changes in that derivation, up to 5.0 U at most. The primer stays at 2.5 U at most. Its
-  default (0.5 U) is unchanged.
-- Without heart rate (no reading in the last 24 hours), the sleep detector starts sleep no earlier than
-  your night start. In 6.3.2 it could start up to 90 minutes before it, through an evening meal, and
-  while it reads sleeping the V6 meal logic and the Boost tiers do not dose. A bedtime learned from
-  past nights can still move night start later, but not earlier. With heart rate it works as before.
+- 只有一个 Boost 插件，它运行 V6。如果你在 3.4 上用的是普通 Boost，安装本版后将转入 V6 剂量
+  逻辑，你的敏感性设置会在首个循环周期一次性完成转换。
+- 百分比刻度默认开启且为 200 %，不再提供开关。3.4 中存为关闭的，仍保持关闭。
+- 两个"SMB 最长基础时长（分钟）"设置在 Boost 首次运行时被设为 15（标准）与 20（UAM），此后
+  可以修改。这些设置只限制 oref 定量的 SMB：第 8 级（Tier 8），以及 Boost 关闭时的所有 SMB
+  （例如夜间）。V6 的餐食剂量与 Boost 其他分级不受它们限制。
+- 在餐食状态中，V6 过去会在 V1 因低血糖暂停的周期里照常给餐食剂量。现在不再如此。V6 的快速
+  爬升检查改为取最新变化、短期平均与长期平均三者中的最大值（与 V1 一致），过去只取最新变化。
+- 在爬升加速时下调低血糖阈值，需要血糖确实在上升，且永远不会低于你的低血糖设置值。
+- Hypo Caution 高于 1.0 时，会在低血糖风险高时降低 V6 保留的最小剂量。
+- 睡眠检测：
+  - 在夜间窗口开始前 90 分钟内开始的睡眠会被保持，除非步数（或心率加步数）显示你又起来了。
+  - 在夜间结束前 90 分钟内，走路会结束睡眠：过去一小时的步数达到你的赖床步数设置，且最近
+    15 分钟内至少有 100 步。
+  - 手表步数按更保守的方式评估，每步只计一次。
+  - Health Connect 的步数补录不再被当作醒来的理由。
+- 胰岛素需求监视把最近 5 天与你惯常水平比较，阈值 1.5 个标准差。
+- 餐食期间，V6 过去在爬升刚放缓（血糖仍在上升）时就会转入谨慎状态（RECOVERING，剂量的
+  0.4 倍）。现在它会留在餐食状态，直到爬升低于每 5 分钟 3 mg/dL（0.17 mmol/L）；当爬升快于
+  每 5 分钟 8 mg/dL（0.44 mmol/L）时再回到餐食状态。
+- 早期引量（primer）改为在持续爬升时启动——短期平均至少每 5 分钟 3 mg/dL
+  （0.17 mmol/L），过去需要的是加速。餐食确认（committed）后的第二次爬升不再触发引量。
+- RECOVERING 被限制在提交上限（committed cap）以内，因此单个周期给出的量永远不会超过餐食状
+  态。
+- Boost 最大 IOB 默认 12 U，即其最大值。每个 Boost 剂量本来就被限制在你的最大 IOB 内，因此
+  设为 12 时 Boost 直接使用你的最大 IOB 并随之变化，你的最大 IOB 更高时停在 12 U。想保持
+  Boost 剂量低于它，就设一个更低的值。auto-config 不再把最大 IOB 拷贝进去。安装本版时，一
+  个"没人主动选过"的值会被一次性移到 12：旧默认值 1.0，或 auto-config 拷贝的值。其他值保
+  留。对原本是 1.0 或旧拷贝值的人，Boost 现在可以给出更多胰岛素，最高到他们的最大 IOB。
+- 提交上限最高可设 5.0 U（原来止步于 2.5 U），auto-config 使用同样范围。auto-config 从你的
+  历史推导它：取你的典型 SMB 与每日总剂量四十分之一中的较大者，因此只有日剂量约 100 U 以上
+  或典型 SMB 高于 2.5 U 时才会超过 2.5 U。每周重新推导会带着你现有的上限（包括你手动设置的
+  ）随推导值变化，最高到 5.0 U。引量（primer）仍至多 2.5 U。其默认值（0.5 U）不变。
+- 没有心率数据（最近 24 小时无读数）时，睡眠检测器最早在夜间开始时刻启动睡眠。6.3.2 里它可
+  以提前 90 分钟启动（穿过晚间餐食），且在其判定为睡眠期间，V6 餐食逻辑与 Boost 分级都不给
+  剂量。从过去夜晚学到的就寝时间仍可以把夜间开始时刻推后，但不能提前。有心率数据时行为与
+  过去一致。
 
-## Other changes
+## 其他变化
 
-- The APS screen has a Heart rate section and an Auto config section, which shows Boost's automatic
-  settings in words.
-- With "Open the Boost overview at start" on, the app opens on the Boost overview and stays there
-  when a dialog such as Maintenance opens.
-- The Boost overview and widget no longer show a loop result older than 15 minutes as current.
-  Low-glucose suspend shows as LGS, and delta acceleration and profile % are shown again.
-- The tab row on the Boost overview holds Manage and the pump, APS, loop, BG source and NSClient
-  pages; every other screen is in the menu and search. "Show tabs on the Boost overview" hides it.
-- The V6 pre-meal target is shown and entered in your profile's units.
-- On the watch, the ranged glucose and DynISF complications go blank when the phone is out of
-  contact or the reading is old.
-- "Meal-detection Sensitivity" is renamed "Insulin budget scale". It works as before.
-- The Boost overview has a light version, which follows the AAPS colour scheme setting.
-- The insulin-need watch also checks insulin from midnight to 6 am over the last 3 nights against the
-  14 before. It only writes the result to the log (ndn= in the reason) and never notifies.
+- APS 页面新增"心率（Heart rate）"与"自动配置（Auto config）"两个区块，后者以文字展示
+  Boost 的自动设置。
+- "启动时打开 Boost 概览"开启时，应用直接打开在 Boost 概览上，且维护等对话框打开时停留在概
+  览。
+- Boost 概览与小部件不再把超过 15 分钟的旧循环结果当作当前结果显示。低血糖暂停显示为 LGS，
+  变化加速度与 profile % 也重新显示。
+- Boost 概览的标签行容纳"管理"与泵、APS、循环、血糖源、NSClient 页面；其余页面在菜单与搜索
+  里。"在 Boost 概览显示标签页"开关可隐藏它。
+- V6 餐前目标按你 profile 的单位显示与输入。
+- 手表上，区间血糖与 DynISF 表盘在手机失联或读数过旧时变空白。
+- "餐食检测敏感度"更名为"胰岛素预算刻度（Insulin budget scale）"。工作方式不变。
+- Boost 概览有浅色版本，跟随 AAPS 配色设置。
+- 胰岛素需求监视还会把最近 3 夜的 0 点至 6 点胰岛素与之前 14 天比较，结果只写日志（reason 中
+  的 ndn=），从不通知。
 
-## Auto-config
+## 自动配置（Auto-config）
 
-Auto-config sets Boost's V6 settings from your own history, so you do not have to tune them at the
-start. The first setup needs at least 7 days with a total daily dose and 1,500 glucose readings in
-the last 14 days, and uses those 14 days. It is tried at most once an hour until there is enough
-history. Straight after it, and then every 7 days, a weekly check runs on the last 28 days. The
-first weekly check only records where the dose caps, Aggression and Hypo Caution sit, so it does
-not move them. The Auto config
-section on the APS screen shows what was set and why.
+Auto-config 从你自己的历史推导 Boost 的 V6 设置，省去初始手工调参。首次设定需要最近 14 天里
+至少 7 天有每日总剂量数据、累计 1,500 条血糖读数，并使用这 14 天。历史不足时每小时至多尝试
+一次。首次设定之后，每周检查每 7 天运行一次，基于最近 28 天。第一次每周检查只记录剂量上限、
+Aggression 与 Hypo Caution 所在位置，不改动它们。APS 页面的 Auto config 区块展示设定了什么
+以及为什么。
 
-It reads your time below 70 mg/dL (3.9 mmol/L) and below 54 mg/dL (3.0 mmol/L), your median total
-daily dose, the size of your SMBs and your manual boluses.
+它读取你的低于 70 mg/dL（3.9 mmol/L）与低于 54 mg/dL（3.0 mmol/L）的时间占比、每日总剂量中
+位数、你的 SMB 大小与手动大剂量。
 
-At the first setup, a setting you have changed yourself is kept. A value counts as yours when it is
-different from every default Boost has shipped. The weekly check does not replace Aggression, Hypo
-Caution or the two dose caps. It moves them with the change in the value it derives: Aggression and
-Hypo Caution by the same amount, and the confirmed and committed caps by the same proportion. A
-value you set therefore keeps its distance (or, for a cap, its ratio) to the derived one. The
-cumulative SMB cap and the primer are worked out again from the caps, unless you have set them
-yourself. A switch or a release threshold you have set is never changed.
+首次设定时，你手动改过的设置会被保留。与 Boost 任何版本发布过的默认值都不同的值才算"你的
+值"。每周检查不会替换 Aggression、Hypo Caution 与两个剂量上限，而是让它们随推导值的变化而移
+动：Aggression 与 Hypo Caution 按相同绝对量移动，确认（confirmed）与提交（committed）上限按
+相同比例移动。因此你设置的值与推导值之间保持其距离（上限则保持比例）。SMB 累计上限与引量会
+从上限重新推导，除非你自己设置过。你设置的开关或释放阈值永远不会被改动。
 
-### Low-glucose bands
+### 低血糖区间
 
-| Band | Your time below range |
+| 区间 | 你的低于区间时间 |
 |---|---|
-| Well controlled | below 70 under 1.5 % and below 54 under 0.3 % |
-| Default | neither of the other two |
-| Hypo-prone | below 70 over 6 %, or below 54 over 1.5 % |
+| 控制良好 | 低于 70 的时间 < 1.5 % 且低于 54 的时间 < 0.3 % |
+| 默认 | 不属于另外两类 |
+| 易低血糖 | 低于 70 的时间 > 6 %，或低于 54 的时间 > 1.5 % |
 
-### What it sets
+### 设定内容
 
-| Setting | How it is set | Range at first setup | At the weekly check |
+| 设置项 | 如何设定 | 首次设定范围 | 每周检查时 |
 |---|---|---|---|
-| Aggression | 1.0; 0.92 when time below 70 is over 4 %; 0.85 when hypo-prone | 0.85 to 1.0 | Moves by the same amount as the derived value. A new value must come out twice in a row. Never raised above 1.0. |
-| Hypo Caution | 1.0, plus 0.25 for each point that time below 70 is over 4 %, plus 0.5 for each point that time below 54 is over 1 %, rounded to 0.1 | 1.0 to 2.0 | As Aggression |
-| Confirmed dose cap | The larger of your 90th percentile manual bolus (with at least 10 of them) and your 95th percentile SMB | 1.5 to 7.5 U | Moves in proportion to the derived value, at most 25 % in one check. A change of 0.47 U or less is not written. |
-| Committed dose cap | The larger of your 75th percentile SMB and your daily dose divided by 40 | 0.25 to 5.0 U | As the confirmed cap. A change of 0.07 U or less is not written. |
-| Cumulative SMB cap (60 min) | Confirmed cap plus twice the committed cap | 1.0 to 10.0 U | Worked out again from the two caps |
-| Acceleration primer | Committed cap times 0.75 (well controlled), 0.6 (default) or 0.375 (hypo-prone) | Up to the committed cap, and at most 2.5 U | Worked out again from the committed cap. A change of 0.056 U or less is not written. |
-| Primer delivery (bolus or temp basal) | Bolus when well controlled, temp basal otherwise | | Temp basal after one check that is not well controlled. Bolus again only after two well-controlled checks in a row. "Force bolus primer" overrides it, and auto-config never changes that setting. |
-| Fast-carb fast-path | On, except when hypo-prone | | Off on the first check that does not allow it. On again only after two checks in a row that allow it. |
-| Aggressive early confirm | On only when well controlled | | As the fast-carb fast-path |
-| Velocity-budget floor (high tail) | On only when well controlled | | Not checked again |
-| Confirm tranche: release threshold | Measured from your own confirm episodes in the last 45 days. Needs at least 15, with 5 small and 5 large. | 0.20 to 0.80 | Raised when the measured value is higher. Never lowered in this release, because lowering it releases more insulin. |
-| Boost Bolus Cap | Copied from your AAPS maximum bolus | 0.1 to 10.0 U | Not checked again |
+| Aggression | 1.0；低于 70 的时间超 4 % 时 0.92；易低血糖时 0.85 | 0.85 到 1.0 | 与推导值同量移动。新值须连续两次相同才写入。永不高于 1.0。 |
+| Hypo Caution | 1.0，低于 70 的时间每超 4 % 一个百分点加 0.25，低于 54 的时间每超 1 % 一个百分点加 0.5，四舍五入到 0.1 | 1.0 到 2.0 | 同 Aggression |
+| 确认剂量上限（Confirmed cap） | 你的 90 分位手动大剂量（至少 10 次）与 95 分位 SMB 中的较大者 | 1.5 到 7.5 U | 随推导值按比例移动，单次检查至多 25 %。变化 ≤ 0.47 U 不写入。 |
+| 提交剂量上限（Committed cap） | 你的 75 分位 SMB 与日剂量除以 40 中的较大者 | 0.25 到 5.0 U | 同确认上限。变化 ≤ 0.07 U 不写入。 |
+| SMB 累计上限（60 分钟） | 确认上限 + 提交上限的两倍 | 1.0 到 10.0 U | 从两个上限重新推导 |
+| 加速引量（Acceleration primer） | 提交上限 × 0.75（控制良好）、0.6（默认）或 0.375（易低血糖） | 至多提交上限，且至多 2.5 U | 从提交上限重新推导。变化 ≤ 0.056 U 不写入。 |
+| 引量方式（大剂量或临时基础率） | 控制良好时大剂量，其余临时基础率 | | 一次检查不满足"控制良好"即转临时基础率；连续两次控制良好才转回大剂量。"强制大剂量引量"开关优先，auto-config 永不改它。 |
+| 快碳水快速通道 | 开，易低血糖时除外 | | 第一次不允许的检查即关闭；连续两次允许才重新打开。 |
+| 激进早期确认 | 仅控制良好时开 | | 同快碳水快速通道 |
+| 速度预算下限（高尾部） | 仅控制良好时开 | | 不再复查 |
+| 确认分批：释放阈值 | 由你最近 45 天的确认事件测算，至少需要 15 次，其中小型 5 次、大型 5 次 | 0.20 到 0.80 | 实测值更高时上调。本版本永不下调（下调会释放更多胰岛素）。 |
+| Boost 大剂量上限 | 从你的 AAPS 最大大剂量拷贝 | 0.1 到 10.0 U | 不再复查 |
 
-A check with less than 7 days or 1,500 glucose readings changes nothing and is skipped. It does
-not reset a run of two checks.
-After the first setup, the weekly check can move a setting outside the range of the first setup, as
-far as the setting's own limits. Auto-config also sets the two "Max minutes of basal to limit SMB"
-settings once, and moved Boost max IOB to 12 U once (see Dosing changes above).
+数据不足 7 天或 1,500 条读数的检查不做任何改动并跳过，也不会打断"连续两次检查"的计数。
+首次设定之后，每周检查可以把设置移到首次设定范围之外，至该设置自身的限值为止。auto-config
+还会一次性设定两个"SMB 最长基础时长（分钟）"，并一次性把 Boost 最大 IOB 移到 12 U（见上文
+剂量变化）。
 
-### Limits on adding insulin
+### 加胰岛素的限制
 
-Your time below range decides whether auto-config may add insulin, not only how much.
+你的低于区间时间不只决定 auto-config 能加多少胰岛素，还决定能不能加。
 
-- When time below 70 is over 4 %, or time below 54 is 1 % or more, auto-config holds changes that
-  add insulin.
-  - At the first setup the confirmed, committed and cumulative caps are not raised. The new value
-    is shown as a suggestion only and is not written later. The primer is still set up, and it is
-    given as a temp basal.
-  - At the weekly check a rise in any cap, the primer or Aggression is held, and so is a fall in
-    Hypo Caution. The held change is kept and is written at a later check when time below range is
-    back under these limits.
-  - The fast-carb fast-path and aggressive early confirm are not switched on while this holds.
-  - Changes that give less insulin always go through.
-- Aggressive early confirm and the velocity-budget floor also have a live check. They work only
-  while your time below 63 mg/dL (3.5 mmol/L) over the last 14 days is under 2 % and your time
-  below 70 is under 3.5 %. The check is done every hour. With fewer than 1,000 glucose readings in
-  the 14 days, both stay off.
-- Auto-config never raises Aggression above 1.0.
+- 当低于 70 的时间超过 4 %，或低于 54 的时间达到 1 % 及以上，auto-config 暂停一切加胰岛素的
+  改动。
+  - 首次设定时，确认、提交与累计上限不上调。新值只作为建议展示，之后也不补写。引量仍会被设
+    置，但以临时基础率方式给出。
+  - 每周检查时，任何上限、引量或 Aggression 的上调，以及 Hypo Caution 的下调，都被暂扣。暂
+    扣的改动会被保留，在低于区间时间回到限值以下的后续检查中写入。
+  - 暂扣期间，快碳水快速通道与激进早期确认不会开启。
+  - 减胰岛素的改动始终照常执行。
+- 激进早期确认与速度预算下限还有一道实时检查：只在最近 14 天低于 63 mg/dL（3.5 mmol/L）的时
+  间低于 2 % 且低于 70 的时间低于 3.5 % 时生效，每小时检查一次。14 天内读数少于 1,000 条
+  时，两者保持关闭。
+- auto-config 永不把 Aggression 调到 1.0 以上。
 
-Your time below range does not change how the caps are sized. That comes from your SMB sizes and
-your daily dose. It decides whether a higher value may be written, and the size of the primer.
+低于区间时间不改变上限的定量方式（那来自你的 SMB 大小与日剂量），它决定的是更高的值能否写
+入，以及引量的大小。
 
-## Installing over your current build
+## 在现有构建上覆盖安装
 
-Android installs over an existing AAPS only when the new APK is signed with the same key. This
-repository's workflows sign with the committed `signing/` keystore. Android 8.1 (API 27) or later
-is required for this build.
+Android 只有在新 APK 与现有 AAPS 使用同一签名密钥时才能覆盖安装。本仓库的 workflow 使用仓库
+内提交的 `signing/` 密钥签名。本构建要求 Android 8.1（API 27）或更高。
 
-Before you start, export your settings in AAPS and keep your current APK. The move to 4.0 changes
-the database and the settings store, and neither can be read by an older build. To go back, you
-reinstall the older APK after uninstalling and import the export.
+开始之前，在 AAPS 里导出设置并保留当前 APK。升级到 4.0 会变更数据库与设置存储，旧构建两者
+都读不了。要回退，需卸载后重装旧 APK，再导入导出文件。
 
-The same applies to a standard AAPS 4.0 build. It installs over Boost, because the package and
-version code are the same, but it cannot open Boost's database and the app stops at start, so the
-loop does not run. To move from Boost to standard AAPS, export your settings, uninstall Boost,
-install AAPS and import the export.
+标准 AAPS 4.0 构建同理。它可以覆盖安装到 Boost 上（包名与版本号相同），但打不开 Boost 的数
+据库，应用会在启动时停止，循环不运行。要从 Boost 换到标准 AAPS：导出设置、卸载 Boost、安装
+AAPS、导入导出文件。
 
-### Build in this repository's GitHub Actions
+### 在本仓库的 GitHub Actions 构建
 
-1. Under Actions, run one of the workflows on the `main` branch:
-   - **Android master (AAPS full)** - full AAPS APK, optionally with the Wear APK. A `release_tag`
-     input attaches the APKs to that GitHub Release (e.g. `v6.4.0-boost`).
-   - **Android client (AAPSClient 1/2/3)** - the follower apps, attached to the same release tag.
-   - **iOS client (unsigned ipa)** - AAPSClient and AAPSClient2 IPAs; they land in the workflow
-     artifacts and the `ipa-latest` rolling release. Re-sign before sideloading, e.g. with
-     Sideloadly and a free Apple certificate (valid 7 days).
-2. Install the APK over your current app - same package and signing key, so settings survive.
+1. 在 Actions 页，于 `main` 分支上运行以下任一 workflow：
+   - **Android master (AAPS full)**——完整 AAPS APK，可选附带 Wear APK。`release_tag` 输入
+     会把 APK 挂到对应的 GitHub Release（例如 `v6.4.0-boost`）。
+   - **Android client (AAPSClient 1/2/3)**——跟随端应用，挂到同一个 release tag。
+   - **iOS client (unsigned ipa)**——AAPSClient 与 AAPSClient2 的 IPA，落在 workflow 产物与
+     `ipa-latest` 滚动发布里。侧载前需重签名，例如用 Sideloadly 配免费 Apple 证书（7 天有
+     效）。
+2. 用 APK 覆盖安装你当前的应用——包名与签名密钥相同，设置得以保留。
 
-### You build in Android Studio
+### 在 Android Studio 构建
 
-Check out the release tag (e.g. `v6.4.0-boost`) and build `assembleFullRelease` with your existing
-keystore.
+检出发布 tag（例如 `v6.4.0-boost`），用你现有的密钥构建 `assembleFullRelease`。
 
-## After installing
+## 安装之后
 
-Open Config Builder and check that OpenAPS Boost is the selected APS. Check your maximum IOB and
-SMB settings, then watch the first cycles in the APS tab before relying on it.
+打开配置构建器（Config Builder），确认选中的 APS 是 OpenAPS Boost。核对你的最大 IOB 与 SMB
+设置，然后在 APS 标签页观察头几个循环，再决定依赖它。
 
-[Advanced settings](_docs/advanced-settings.md) lists every setting under Advanced Settings and how each one changes dosing.
+[高级设置](_docs/advanced-settings.md) 列出高级设置下的每一项及其对剂量的影响。
 
-## Tools
+## 工具
 
-The [Simulator](https://diabettech.github.io/Boost/boost_simulator.html) shows how Boost sizes a dose
-from a glucose level, trend and IOB; choose Boost 6.3.2 at the top. The
-[Analyser](https://diabettech.github.io/Boost/boost_analyser.html) compares V1 and V6 dosing on your
-own Nightscout data. The [Tuning Guide](https://diabettech.github.io/Boost/boost_tuning_guide.html)
-explains each setting for 6.3.2 and 6.2.0.
+[模拟器](https://diabettech.github.io/Boost/boost_simulator.html)展示 Boost 如何根据血糖水
+平、趋势与 IOB 定量一个剂量，顶部选择 Boost 6.3.2。
+[分析器](https://diabettech.github.io/Boost/boost_analyser.html)在你自己的 Nightscout 数据上
+比较 V1 与 V6 的剂量行为。[调参指南](https://diabettech.github.io/Boost/boost_tuning_guide.html)
+逐项解释 6.3.2 与 6.2.0 的每个设置。
