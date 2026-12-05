@@ -4,8 +4,8 @@ Boost is an independently maintained variant of [AAPS](https://github.com/nights
 4.0.0 that adds the Boost APS plugin. It is not a release of, or supported by, the AAPS project.
 You build it yourself and you are responsible for how you use it. AGPL-3.0, as AAPS.
 
-This line is Boost 6.4.0: the V6 meal logic and the Boost high temp, with each SMB sized by the
-Boost tiers as in Boost 6.2.0 for AAPS 3.4.2.6.
+This line is Boost 6.4.0 on AAPS 4.0.0: the V6 meal logic and the Boost high temp, with each SMB
+sized by the Boost tiers, the same tier structure Boost 6.2.0 introduced back on AAPS 3.4.2.6.
 
 6.4.0 removes Circadian ISF. With it on, ISF was multiplied by a fixed curve that did not depend on
 the person: by 0.49 to 0.84 from 02:00 to 12:59, which gave more insulin, and by more than 1 at 13:00,
@@ -46,6 +46,23 @@ could be raised. A value 6.3.1 lowered stays as it is until you change it. Setti
 AAPS without Boost have both reset, so they start at 15 and 20 in the same way; settings from a
 Boost build keep theirs. 6.3.2 also keeps the night mode BG offset correction from 6.3.1, and
 otherwise doses as 6.3.1.
+
+## This fork
+
+This repository builds upstream Boost 6.4.0 with these local additions:
+
+- **Android 8.1+ (API 27) support.** Upstream 6.4.0 requires Android 12; this build is statically
+  gated back to API 27 (Keystore exception classes, foreground-service and language-setting calls
+  all version-gated; lint reports no NewApi findings).
+- **iOS client enhancements.** The Boost V5 settings screen groups the generic engine settings
+  exactly as the Android screen does (Default AAPS Settings, the SMB gating and safety limits, the
+  absorption multipliers - 16 keys, all Bidirectional), and the overview shows the Boost V5
+  state-machine strip (空闲/IDLE, 观察中/OBSERVING, 加量中/CONFIRMED, 覆盖中/COMMITTED, 收尾中/RECOVERING),
+  read straight off the master's devicestatus upload.
+- **The 6.3.x line lives on in branches**: `api27` and `api27-6.3.3` keep the 6.3.3 build for
+  devices that still run it; `feat/bg-voice-announcer` carries the voice-announcer experiment.
+- Builds run in this repository's Actions (see below) and land on tagged releases - the current
+  one is [`v6.4.0-boost`](../../releases/tag/v6.4.0-boost).
 
 ## Dosing changes from Boost 6.2.0
 
@@ -191,9 +208,9 @@ your daily dose. It decides whether a higher value may be written, and the size 
 
 ## Installing over your current build
 
-Android installs over an existing AAPS only when the new APK is signed with the same key. The
-workflow below uses the signing key already held in your repository's secrets. Android 12 or later
-is required.
+Android installs over an existing AAPS only when the new APK is signed with the same key. This
+repository's workflows sign with the committed `signing/` keystore. Android 8.1 (API 27) or later
+is required for this build.
 
 Before you start, export your settings in AAPS and keep your current APK. The move to 4.0 changes
 the database and the settings store, and neither can be read by an older build. To go back, you
@@ -204,26 +221,21 @@ version code are the same, but it cannot open Boost's database and the app stops
 loop does not run. To move from Boost to standard AAPS, export your settings, uninstall Boost,
 install AAPS and import the export.
 
-### You already build AAPS in the browser
+### Build in this repository's GitHub Actions
 
-1. In your existing AndroidAPS fork on GitHub, choose Add file, Create new file, and name it
-   `.github/workflows/boost-ci.yml`.
-2. Paste in the contents of [boost-ci.yml](.github/workflows/boost-ci.yml) and commit.
-3. Under Actions, run Boost CI and select the release.
-4. Install `boost-<release>.apk` from the `AAPS/<release>` folder in your Google Drive, over your
-   current app.
-
-Your fork's `KEYSTORE_SET` and `GDRIVE_OAUTH2` secrets are used as they are.
-
-### You are new to browser builds
-
-Fork this repository, enable Actions, and create the two secrets with the
-[AAPS browser build instructions](https://androidaps.readthedocs.io/en/latest/SettingUpAaps/BrowserBuild.html).
-Then run Boost CI. To reuse the key from another repository, run CI Keystore Export there first.
+1. Under Actions, run one of the workflows on the `main` branch:
+   - **Android master (AAPS full)** - full AAPS APK, optionally with the Wear APK. A `release_tag`
+     input attaches the APKs to that GitHub Release (e.g. `v6.4.0-boost`).
+   - **Android client (AAPSClient 1/2/3)** - the follower apps, attached to the same release tag.
+   - **iOS client (unsigned ipa)** - AAPSClient and AAPSClient2 IPAs; they land in the workflow
+     artifacts and the `ipa-latest` rolling release. Re-sign before sideloading, e.g. with
+     Sideloadly and a free Apple certificate (valid 7 days).
+2. Install the APK over your current app - same package and signing key, so settings survive.
 
 ### You build in Android Studio
 
-Check out the release tag and build `fullRelease` with your existing keystore.
+Check out the release tag (e.g. `v6.4.0-boost`) and build `assembleFullRelease` with your existing
+keystore.
 
 ## After installing
 
