@@ -51,11 +51,14 @@ import dev.zacsweers.metro.IntKey as MetroIntKey
  * invoke() is never called on iOS — CalculationLoop skips [APS.invoke] while config.APS is false.
  *
  * Engine-level settings (Dynamic ISF, night mode, activity/HR, safety, sensor checks) live in
- * OpenAPSBoostPlugin (old Boost engine, androidMain). We inline every Boost-specific key that
- * has Bidirectional sync here so iOS has the same parameter surface as Android master. Android-
- * only intent keys (HealthConnect permission, BoostSensorCheckScreen) are skipped — iOS cannot
- * launch Android activities. Generic OpenAPS keys (ApsSmbMaxIob, ApsUseAutosens, …) that are
- * already reachable from SMB/AutoISF plugins are also skipped to avoid duplication.
+ * OpenAPSBoostPlugin (old Boost engine, androidMain). We inline every Boost-specific key plus the
+ * generic OpenAPS engine keys (ApsSmbMaxIob, ApsUseAutosens, SMB gating, safety multipliers, …)
+ * that Android's boostEngineCategories() groups into this screen, so iOS has the same parameter
+ * surface as Android master without hunting through the SMB/AutoISF screens. Android-only intent
+ * keys (HealthConnect permission, BoostSensorCheckScreen, LinkToDocs) are skipped — iOS cannot
+ * launch Android activities. ApsLoopAtNativeCadence is skipped because it has no sync: it is a
+ * local key of the master's loop, which a follower cannot honour and an edit here would never
+ * reach — a row wired to nothing, so it is not drawn.
  */
 @ContributesIntoMap(AppScope::class, binding = binding<app.aaps.core.interfaces.plugin.PluginBase>())
 @MetroIntKey(236)
@@ -115,6 +118,17 @@ class OpenAPSBoostV5PluginStub(
             UnitDoubleKey.ApsBoostNightModeBgOffset,
             BooleanKey.ApsUseSmb,
             BooleanKey.ApsUseUam,
+            // ── Default AAPS Settings (generic engine keys, grouped as on Android) ──
+            PreferenceSubScreenDef(
+                key = "boost_default_aaps_settings",
+                title = ApsStrings.boost_settings_default_aaps,
+                items = listOf<PreferenceItem>(
+                    DoubleKey.ApsSmbMaxIob,
+                    BooleanKey.ApsUseAutosens,
+                    BooleanKey.ApsAutoIsfHighTtRaisesSens,
+                    BooleanKey.ApsAutoIsfLowTtLowersSens,
+                )
+            ),
             // ── Advanced ─────────────────────────────────────────────
             PreferenceSubScreenDef(
                 key = "boost_advanced_settings",
@@ -241,17 +255,33 @@ class OpenAPSBoostV5PluginStub(
                         )
                     ),
 
-                    // Safety: cumulative 60-min SMB cap (the one safety key specific to Boost V5)
+                    // Safety: SMB gating + limits, same rows as Android's shared engine Safety
+                    // category, plus the cumulative 60-min SMB cap (the one safety key specific
+                    // to Boost V5). ApsLoopAtNativeCadence is intentionally absent — no sync.
                     PreferenceSubScreenDef(
                         key = "boost_safety_settings",
                         title = ApsStrings.boost_settings_safety,
                         items = listOf(
+                            BooleanKey.ApsUseSmbWithHighTt,
+                            BooleanKey.ApsUseSmbAlways,
+                            BooleanKey.ApsUseSmbWithCob,
+                            BooleanKey.ApsUseSmbWithLowTt,
+                            BooleanKey.ApsUseSmbAfterCarbs,
+                            IntKey.ApsMaxSmbFrequency,
+                            IntKey.ApsMaxMinutesOfBasalToLimitSmb,
+                            IntKey.ApsUamMaxMinutesOfBasalToLimitSmb,
+                            IntKey.ApsCarbsRequestThreshold,
                             DoubleKey.ApsBoostCumulativeSmbCap60Min,
                         )
                     ),
 
+                    // Generic OpenAPS absorption/limits keys (same rows as Android's advanced category)
+                    BooleanKey.ApsAlwaysUseShortDeltas,
+
                     // Post-rescue trial
                     BooleanKey.ApsBoostPostRescueTightRampTrial,
+                    DoubleKey.ApsMaxDailyMultiplier,
+                    DoubleKey.ApsMaxCurrentBasalMultiplier,
                 )
             )
         ),
@@ -270,9 +300,10 @@ class OpenAPSBoostV5PluginStub(
     override fun getGlucoseStatusData(allowOldData: Boolean): GlucoseStatus? = null
 
     companion object {
-        /** Every Boost-specific key that has Bidirectional sync — iOS client edits these
-         *  to configure the master Android device. Generic OpenAPS keys reachable from other
-         *  plugins (SMB / AutoISF) are intentionally omitted. */
+        /** Every key shown on this screen: Boost-specific keys with Bidirectional sync plus the
+         *  generic OpenAPS engine keys Android groups into the Boost screen. iOS client edits
+         *  these to configure the master Android device. ApsLoopAtNativeCadence is omitted —
+         *  it has no sync and a follower cannot honour it. */
         private val ALL_BOOST_BIDIRECTIONAL_KEYS: List<app.aaps.core.keys.interfaces.NonPreferenceKey> = listOf(
             // Essentials
             DoubleKey.ApsBoostV5Aggression,
@@ -283,6 +314,11 @@ class OpenAPSBoostV5PluginStub(
             UnitDoubleKey.ApsBoostNightModeBgOffset,
             BooleanKey.ApsUseSmb,
             BooleanKey.ApsUseUam,
+            // Default AAPS Settings
+            DoubleKey.ApsSmbMaxIob,
+            BooleanKey.ApsUseAutosens,
+            BooleanKey.ApsAutoIsfHighTtRaisesSens,
+            BooleanKey.ApsAutoIsfLowTtLowersSens,
             // V5/V6 core knobs
             DoubleKey.ApsBoostV5Sensitivity,
             DoubleKey.ApsBoostV5ConfirmedCapU,
@@ -351,7 +387,20 @@ class OpenAPSBoostV5PluginStub(
             IntKey.ApsBoostHealthConnectPollMin,
             BooleanKey.ApsBoostActivityShadowEnabled,
             // Safety
+            BooleanKey.ApsUseSmbWithHighTt,
+            BooleanKey.ApsUseSmbAlways,
+            BooleanKey.ApsUseSmbWithCob,
+            BooleanKey.ApsUseSmbWithLowTt,
+            BooleanKey.ApsUseSmbAfterCarbs,
+            IntKey.ApsMaxSmbFrequency,
+            IntKey.ApsMaxMinutesOfBasalToLimitSmb,
+            IntKey.ApsUamMaxMinutesOfBasalToLimitSmb,
+            IntKey.ApsCarbsRequestThreshold,
             DoubleKey.ApsBoostCumulativeSmbCap60Min,
+            // Advanced (generic OpenAPS keys)
+            BooleanKey.ApsAlwaysUseShortDeltas,
+            DoubleKey.ApsMaxDailyMultiplier,
+            DoubleKey.ApsMaxCurrentBasalMultiplier,
             // Misc
             BooleanKey.ApsBoostPostRescueTightRampTrial,
         )
