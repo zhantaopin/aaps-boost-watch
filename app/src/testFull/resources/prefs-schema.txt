@@ -159,6 +159,7 @@ boost_night_mode_enabled|BooleanKey|true
 boost_night_mode_end|StringKey|true
 boost_night_mode_start|StringKey|true
 boost_percent_scale_factor|DoubleKey|true
+boost_phone_steps_enabled|BooleanKey|true
 boost_post_exercise_min_duration|IntKey|true
 boost_post_exercise_recovery_enabled|BooleanKey|true
 boost_post_exercise_recovery_hours|DoubleKey|true
@@ -167,6 +168,8 @@ boost_post_exercise_recovery_target|UnitDoubleKey|true
 boost_postrescue_tight_ramp_trial|BooleanKey|true
 boost_pre_sleep_lead_min|IntKey|true
 boost_scale_value|DoubleKey|true
+boost_sensor_check|ApsIntentKey|false
+boost_show_panel_tabs|BooleanKey|true
 boost_sleep_history|StringKey|true
 boost_sleep_hysteresis_min|IntKey|true
 boost_sleep_in_hrs|DoubleKey|true
@@ -182,7 +185,11 @@ boost_v5_aggression|DoubleKey|true
 boost_v5_aggressive_early_confirm|BooleanKey|true
 boost_v5_autoconfig_done|BooleanKey|true
 boost_v5_autoconfig_last_redrive_ms|LongNonKey|true
+boost_v5_autoconfig_last_rerun_ms|LongNonKey|true
+boost_v5_autoconfig_last_reset_ms|LongNonKey|true
 boost_v5_autoconfig_pending|StringKey|true
+boost_v5_autoconfig_rerun|ApsIntentKey|false
+boost_v5_autoconfig_reset|ApsIntentKey|false
 boost_v5_autoconfig_resolved_%s|BooleanComposedKey|true
 boost_v5_autoconfig_schema_version|IntNonKey|true
 boost_v5_autoconfig_summary|StringKey|true
@@ -206,12 +213,15 @@ boost_v5_tranche_fraction|DoubleKey|true
 boost_v5_tranche_threshold|DoubleKey|true
 boost_v5_velocity_budget_active|BooleanKey|true
 boost_v6_pre_meal_lead_min|DoubleKey|true
-boost_v6_pre_meal_target_mgdl|DoubleKey|true
+boost_v6_pre_meal_target_mgdl|UnitDoubleKey|true
 boost_v6_pre_meal_target|BooleanKey|true
 boost_vwa_tdd_shadow_state|StringKey|true
 boost_wake_hr_hysteresis_min|IntKey|true
+boost_watch_hr_enabled|BooleanKey|true
+boost_watch_hr_interval_min|IntKey|true
 bt_watchdog_last|LongNonKey|true
 bt_watchdog|BooleanKey|true
+calibration_user_offset_mgdl|CalibrationOffsetDoubleKey|true
 carbsReqThreshold|IntKey|true
 carbs_button_increment_1|IntKey|true
 carbs_button_increment_2|IntKey|true
@@ -274,10 +284,8 @@ diagonn_g8_address|DiaconnStringNonKey|true
 dura_ISF_weight|DoubleKey|true
 dynisf_adjust_sensitivity|BooleanKey|true
 eat_reminder|StringNonKey|false
-email_for_crash_report|StringKey|true
 enableBoostPercentScale|BooleanKey|true
 enableBoost_with_high_temptarget|BooleanKey|true
-enableCircadianISF|BooleanKey|true
 enableSMB_after_carbs|BooleanKey|true
 enableSMB_always|BooleanKey|true
 enableSMB_with_COB|BooleanKey|true
@@ -381,6 +389,7 @@ local_profile_data|StringNonKey|true
 local_profile_last_change|LongNonKey|true
 location|StringKey|true
 log_%s|BooleanComposedKey|true
+log_level|IntNonKey|true
 loop_at_native_cadence|BooleanKey|true
 loop_openmode_min_change|IntKey|true
 low_mark|UnitDoubleKey|true

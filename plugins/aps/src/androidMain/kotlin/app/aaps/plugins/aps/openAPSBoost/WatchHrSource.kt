@@ -18,6 +18,7 @@ import app.aaps.core.interfaces.logging.LTag
 import app.aaps.core.keys.BooleanKey
 import app.aaps.core.keys.IntKey
 import app.aaps.core.keys.interfaces.Preferences
+import app.aaps.plugins.aps.getBoostDosing
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -50,10 +51,10 @@ class WatchHrSource(
     private var job: Job? = null
     private var permissionWarned = false
 
-    private val sensorManager by lazy {
-        context.applicationContext.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+    private val sensorManager: SensorManager? by lazy {
+        context.applicationContext.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
     }
-    private val sensor: Sensor? by lazy { sensorManager.getDefaultSensor(Sensor.TYPE_HEART_RATE) }
+    private val sensor: Sensor? by lazy { sensorManager?.getDefaultSensor(Sensor.TYPE_HEART_RATE) }
 
     fun start() {
         if (job?.isActive == true) return
@@ -63,7 +64,7 @@ class WatchHrSource(
         }
         job = scope.launch {
             while (isActive) {
-                if (!preferences.get(BooleanKey.ApsBoostWatchHrEnabled)) {
+                if (!preferences.getBoostDosing(BooleanKey.ApsBoostWatchHrEnabled)) {
                     delay(IDLE_POLL_MS)
                     continue
                 }
@@ -76,7 +77,7 @@ class WatchHrSource(
                     continue
                 }
                 permissionWarned = false
-                val intervalMin = preferences.get(IntKey.ApsBoostWatchHrIntervalMin).coerceAtLeast(1)
+                val intervalMin = preferences.getBoostDosing(IntKey.ApsBoostWatchHrIntervalMin).coerceAtLeast(1)
                 sampleOnce()
                 delay((intervalMin * 60_000L - SAMPLE_MS).coerceAtLeast(IDLE_POLL_MS))
             }
@@ -90,6 +91,7 @@ class WatchHrSource(
 
     private suspend fun sampleOnce() {
         val hrSensor = sensor ?: return
+        val manager = sensorManager ?: return
         val values = ArrayList<Double>(64)
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
@@ -100,7 +102,7 @@ class WatchHrSource(
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
         }
         try {
-            sensorManager.registerListener(listener, hrSensor, SensorManager.SENSOR_DELAY_NORMAL, Handler(Looper.getMainLooper()))
+            manager.registerListener(listener, hrSensor, SensorManager.SENSOR_DELAY_NORMAL, Handler(Looper.getMainLooper()))
             delay(SAMPLE_MS)
         } catch (c: kotlinx.coroutines.CancellationException) {
             throw c
@@ -109,7 +111,7 @@ class WatchHrSource(
             return
         } finally {
             try {
-                sensorManager.unregisterListener(listener)
+                manager.unregisterListener(listener)
             } catch (_: Throwable) {
             }
         }

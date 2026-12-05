@@ -6,14 +6,16 @@ import app.aaps.core.interfaces.aps.OapsProfileBoost
 import app.aaps.core.interfaces.aps.RT
 import app.aaps.core.interfaces.rx.bus.RxBus
 import app.aaps.core.interfaces.utils.DateUtil
-import app.aaps.plugins.aps.events.EventOpenAPSUpdateGui
 import app.aaps.plugins.aps.ApsStrings
+import app.aaps.plugins.aps.events.EventOpenAPSUpdateGui
 import app.aaps.plugins.aps.events.EventResetOpenAPSGui
 import app.aaps.shared.tests.generatedTextResolver
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.Mock
@@ -124,6 +126,21 @@ internal class OpenAPSViewModelTest {
     }
 
     @Test
+    fun uiState_listsAutoConfigBreadcrumbs_fromBoostRecordDebug() {
+        // With the boost record built, the reason is cut to the summary and oref text, and the breadcrumbs move to boost.debug.
+        val result = mock<APSResult>()
+        whenever(result.rawData()).thenReturn(RT(runningDynamicIsf = false, reason = StringBuilder("Idle || COB: 0")))
+        whenever(result.boost).thenReturn(buildJsonObject { put("debug", "autocfg=applied=2; sleep=AWAKE; ") })
+        whenever { result.resultAsString() }.thenReturn("")
+        whenever(apsPlugin.lastAPSResult).thenReturn(result)
+        whenever(dateUtil.dateAndTimeString(any())).thenReturn("")
+
+        val section = viewModel().uiState.value.sections.single { it.title == ApsStrings.openapsma_autoconfig_label }
+
+        assertThat(section.rows).containsExactly(KeyValueRow("", "First set-up"), KeyValueRow("Settings applied", "2")).inOrder()
+    }
+
+    @Test
     fun uiState_hasNoAutoConfigSection_whenReasonCarriesNoBreadcrumb() {
         val result = mock<APSResult>()
         whenever(result.rawData()).thenReturn(RT(runningDynamicIsf = false, reason = StringBuilder("COB: 0; sleep=AWAKE; ")))
@@ -201,7 +218,7 @@ internal class OpenAPSViewModelTest {
         insulinPeak = 38,
         boostActive = true, profileSwitch = 100, boost_bolus = 2.1, boost_maxIOB = 8.0,
         Boost_InsulinReq = 90.0, boost_scale = 1.2, boost_percent_scale = 200.0,
-        enableBoostPercentScale = true, enableCircadianISF = false, allowBoost_with_high_temptarget = false,
+        enableBoostPercentScale = true, allowBoost_with_high_temptarget = false,
         recentSteps5Minutes = 0, recentSteps15Minutes = 0, recentSteps30Minutes = 0, recentSteps60Minutes = 0,
         recentLowBG = 999.0, recentBrakingProduct = 0.0, dynIsfMode = true,
     )

@@ -137,6 +137,27 @@ class PreferenceMigrationsTest {
         assertThat(store.getAll()).isEmpty()
     }
 
+    /** Crash reports carry no identification any more, so the one typed for them is removed. */
+    @Test fun `the crash report identification is removed`() = runTest {
+        val store = storeOf("email_for_crash_report" to "someone@example.com")
+
+        sut().migrate(store)
+
+        assertThat(store.getAll()).isEmpty()
+    }
+
+    /** A stored core AAPS log address gives way to the Diabettech default; an address the user chose stays. */
+    @Test fun `the core AAPS log address is removed and a chosen one kept`() = runTest {
+        val old = storeOf("maintenance_logs_email" to "logs@aaps.app")
+        val chosen = storeOf("maintenance_logs_email" to "me@example.com")
+
+        sut().migrate(old)
+        sut().migrate(chosen)
+
+        assertThat(old.getAll()).isEmpty()
+        assertThat(chosen.getAll()).containsExactly("maintenance_logs_email", "me@example.com")
+    }
+
     // ----- A migration may do more than move a key -----
 
     /**

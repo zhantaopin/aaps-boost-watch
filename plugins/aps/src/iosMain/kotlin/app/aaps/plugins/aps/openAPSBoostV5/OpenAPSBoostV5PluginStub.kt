@@ -148,7 +148,6 @@ class OpenAPSBoostV5PluginStub(
                     ),
 
                     // Shared Boost engine controls
-                    BooleanKey.ApsBoostEnableCircadianIsf,
                     BooleanKey.ApsBoostAllowWithHighTt,
 
                     // Dynamic ISF
@@ -304,7 +303,6 @@ class OpenAPSBoostV5PluginStub(
             DoubleKey.ApsBoostInsulinReqPct,
             DoubleKey.ApsBoostScale,
             // Shared Boost engine controls
-            BooleanKey.ApsBoostEnableCircadianIsf,
             BooleanKey.ApsBoostAllowWithHighTt,
             // Dynamic ISF
             BooleanKey.ApsBoostUseTdd,

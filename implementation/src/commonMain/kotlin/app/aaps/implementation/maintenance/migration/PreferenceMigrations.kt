@@ -117,6 +117,8 @@ class PreferenceMigrations(
         apsMode(sp)
         tempTargetPresets(sp)
         activityMonitorRetired(sp)
+        crashReportIdentificationRetired(sp)
+        logsEmailMovedToDiabettech(sp)
     }
 
     /**
@@ -442,6 +444,21 @@ class PreferenceMigrations(
             }
             .forEach(sp::remove)
         if (sp.contains("stats_activity_expanded")) sp.remove("stats_activity_expanded")
+    }
+
+    /**
+     * Crash reports no longer carry an identification, so the email or nickname typed for them goes.
+     *
+     * Left in the store it would still be written to the log on every settings export, as a key that
+     * is not exported, and the log can leave the phone.
+     */
+    private fun crashReportIdentificationRetired(sp: KeyValueStore) {
+        if (sp.contains("email_for_crash_report")) sp.remove("email_for_crash_report")
+    }
+
+    /** Logs go to Diabettech now; a stored copy of core AAPS's address would override the new default. */
+    private fun logsEmailMovedToDiabettech(sp: KeyValueStore) {
+        if (sp.getStringOrNull("maintenance_logs_email", null) == "logs@aaps.app") sp.remove("maintenance_logs_email")
     }
 
     /** Moves a legacy name holding a whole number to [destinationPrefix] + [argument]. */

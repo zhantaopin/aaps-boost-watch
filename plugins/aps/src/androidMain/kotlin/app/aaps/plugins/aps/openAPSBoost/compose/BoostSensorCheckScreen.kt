@@ -41,6 +41,7 @@ import app.aaps.core.keys.BooleanKey
 import app.aaps.core.keys.IntKey
 import app.aaps.core.keys.interfaces.Preferences
 import app.aaps.plugins.aps.R
+import app.aaps.plugins.aps.getBoostDosing
 import app.aaps.plugins.aps.openAPSBoost.BoostStepSensor
 import app.aaps.plugins.aps.openAPSBoost.StepService
 import kotlinx.coroutines.Dispatchers
@@ -219,7 +220,7 @@ private suspend fun loadSnapshot(
         .maxByOrNull { it.timestamp }
     val lastStepEvent = StepService.lastEventMs
     return BoostSensorSnapshot(
-        stepsEnabled = preferences.get(BooleanKey.ApsBoostPhoneStepsEnabled),
+        stepsEnabled = preferences.getBoostDosing(BooleanKey.ApsBoostPhoneStepsEnabled),
         hasStepCounter = hasStepCounter,
         hasStepDetector = hasStepDetector,
         otherStepSensors = otherStepSensors,
@@ -230,8 +231,8 @@ private suspend fun loadSnapshot(
         hasHrSensor = sensorManager.getDefaultSensor(Sensor.TYPE_HEART_RATE) != null,
         bodySensorsGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.BODY_SENSORS) == PackageManager.PERMISSION_GRANTED,
-        watchHrEnabled = preferences.get(BooleanKey.ApsBoostWatchHrEnabled),
-        watchHrIntervalMin = preferences.get(IntKey.ApsBoostWatchHrIntervalMin),
+        watchHrEnabled = preferences.getBoostDosing(BooleanKey.ApsBoostWatchHrEnabled),
+        watchHrIntervalMin = preferences.getBoostDosing(IntKey.ApsBoostWatchHrIntervalMin),
         lastHrAgeMin = lastHr?.let { (now - it.timestamp) / 60_000L },
         lastHrBpm = lastHr?.beatsPerMinute,
         lastHrDevice = lastHr?.device
