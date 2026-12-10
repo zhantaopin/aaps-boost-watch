@@ -16,6 +16,7 @@ import app.aaps.core.objects.aps.BoostDelivered
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlin.concurrent.Volatile
 
 /**
  * Extracts Boost-specific algorithm data from the last APS run result.
@@ -50,7 +51,7 @@ class BoostOverviewDataProvider(
      * Call [invalidate] when you know the underlying data has changed (e.g. new loop run).
      */
     suspend fun getBoostStatus(): BoostStatus {
-        val now = System.currentTimeMillis()
+        val now = dateUtil.now()
         cachedStatus?.let { cached ->
             if (now - cachedAt < CACHE_TTL_MS) return cached
         }

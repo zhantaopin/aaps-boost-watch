@@ -49,6 +49,7 @@ import app.aaps.plugins.configuration.setupwizard.SWDefinition
 import app.aaps.plugins.sync.nsclientV3.ws.NsSocketFactory
 import app.aaps.shared.clientbindings.ClientGraphBindings
 import app.aaps.shared.clientbindings.ClientHistoryWindowGraph
+import app.aaps.ui.compose.overview.boost.BoostV2ViewModel
 import app.aaps.ui.compose.overview.chips.ChipsViewModel
 import app.aaps.ui.compose.overview.graphs.GraphViewModel
 import app.aaps.ui.search.BuiltInSearchables
@@ -163,6 +164,7 @@ interface IosAppGraph : MetroViewModelMultibindings {
      */
     val graphViewModelFactory: GraphViewModel.Factory
     val chipsViewModelFactory: ChipsViewModel.Factory
+    val boostV2ViewModelFactory: BoostV2ViewModel.Factory
     val overviewDataCache: OverviewDataCache
 
     // What the overview needs beyond the above. `Objectives` and `PumpCommunicationStatus` became

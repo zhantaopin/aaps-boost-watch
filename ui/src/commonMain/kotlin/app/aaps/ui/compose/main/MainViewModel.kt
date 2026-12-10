@@ -701,10 +701,10 @@ class MainViewModel(
     val showExit: Boolean get() = config.platform != AppPlatform.Ios
 
     /**
-     * Whether the drawer offers the Boost V2 overview. Only the Android activity registers its route,
-     * so on the other shells the row would lead nowhere.
+     * Whether the drawer offers the Boost V2 overview. Android and iOS both register its route;
+     * desktop does not, so there the row would lead nowhere and stays hidden.
      */
-    val showBoostOverview: Boolean get() = config.platform == AppPlatform.Android
+    val showBoostOverview: Boolean get() = config.platform != AppPlatform.Desktop
 
     fun buildAboutDialogData(appName: String): AboutDialogData {
         var message = "Build: ${config.BUILD_VERSION}\n"

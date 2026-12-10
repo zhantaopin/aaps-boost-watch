@@ -45,7 +45,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.aaps.core.interfaces.navigation.ElementType
 import app.aaps.core.interfaces.overview.BoostV5Brake
+import app.aaps.core.interfaces.utils.DecimalFormatter
 import app.aaps.core.ui.CoreUiStrings
+import app.aaps.core.ui.compose.LocalDecimalFormatter
 import app.aaps.core.ui.compose.icons.IcAutomation
 import app.aaps.core.ui.compose.icons.IcCannulaChange
 import app.aaps.core.ui.compose.icons.IcCgmInsert
@@ -55,7 +57,6 @@ import app.aaps.core.ui.compose.navigation.icon
 import app.aaps.core.ui.compose.stringResource
 import app.aaps.ui.UiStrings
 import app.aaps.ui.compose.overview.graphs.GraphViewModel
-import java.util.Locale
 
 /**
  * Which treatment and action buttons the Boost screen shows under the chart.
@@ -459,7 +460,7 @@ private fun V5Strip(uiState: BoostUiState, onClick: () -> Unit) {
         // Row 1: state · mult · age  +  dose / budget
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "${uiState.v5State.label.uppercase(Locale.getDefault())}  ×${uiState.v5ActionMultDisplay} · ${uiState.v5AgeDisplay}",
+                text = "${uiState.v5State.label.uppercase()}  ×${uiState.v5ActionMultDisplay} · ${uiState.v5AgeDisplay}",
                 color = stateColor,
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
@@ -497,8 +498,9 @@ private fun V5Strip(uiState: BoostUiState, onClick: () -> Unit) {
         // Row 3: active brakes (hidden when none)
         if (uiState.v5Brakes.isNotEmpty()) {
             val hasHard = uiState.v5Brakes.any { it.isHard }
+            val formatter = LocalDecimalFormatter.current
             Text(
-                text = uiState.v5Brakes.joinToString("   ·   ") { brakeStripText(it) },
+                text = uiState.v5Brakes.joinToString("   ·   ") { brakeStripText(it, formatter) },
                 color = if (hasHard) BoostV2Colors.red else BoostV2Colors.orange,
                 fontSize = 11.sp,
                 modifier = Modifier.padding(top = 6.dp)
@@ -507,9 +509,9 @@ private fun V5Strip(uiState: BoostUiState, onClick: () -> Unit) {
     }
 }
 
-private fun brakeStripText(b: BoostV5Brake): String =
+private fun brakeStripText(b: BoostV5Brake, formatter: DecimalFormatter): String =
     if (b.isHard) "⛔ ${b.label}"
-    else "${b.label} ${String.format(Locale.getDefault(), "%.2f", b.factor)}"
+    else "${b.label} ${formatter.to2Decimal(b.factor)}"
 
 // ── Range selector ──────────────────────────────────────────────────────────────
 

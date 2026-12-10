@@ -60,15 +60,15 @@ enum class BooleanKey(
         showInNsClientMode = false
     ),
     // Boost: open the Boost V2 overview when the app starts, the 4.0 form of 6.1.2's "Use Boost Overview V2"
-    // (same stored key, so a 3.4 settings import carries it over). Android only, like the overview itself.
+    // (same stored key, so a 3.4 settings import carries it over). Android and iOS both offer the overview.
     OverviewUseBoostOverviewV2(
         key = "use_boost_overview_v2", defaultValue = true, title = KeysStrings.pref_title_use_boost_overview_v2,
-        summary = KeysStrings.pref_summary_use_boost_overview_v2, defaultedBySM = true, platforms = AppPlatform.ANDROID_ONLY
+        summary = KeysStrings.pref_summary_use_boost_overview_v2, defaultedBySM = true, platforms = AppPlatform.ALL
     ),
     // Boost: the tab strip under the Boost overview header. Everything in it is also in the drawer and search.
     OverviewShowBoostPanelTabs(
         key = "boost_show_panel_tabs", defaultValue = true, title = KeysStrings.pref_title_show_boost_panel_tabs,
-        summary = KeysStrings.pref_summary_show_boost_panel_tabs, defaultedBySM = true, platforms = AppPlatform.ANDROID_ONLY
+        summary = KeysStrings.pref_summary_show_boost_panel_tabs, defaultedBySM = true, platforms = AppPlatform.ALL
     ),
     OverviewShowNotesInDialogs(key = "show_notes_entry_dialogs", defaultValue = false, title = KeysStrings.pref_title_show_notes_in_dialogs, defaultedBySM = true),
     OverviewUseBolusAdvisor("use_bolus_advisor", true, KeysStrings.pref_title_use_bolus_advisor, KeysStrings.pref_summary_use_bolus_advisor, defaultedBySM = true, sync = SyncSpec(SyncChannel.Cold, SyncDirection.Bidirectional)),

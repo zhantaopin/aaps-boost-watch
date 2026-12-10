@@ -51,7 +51,6 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
-import java.util.Locale
 import kotlin.math.abs
 
 /**
@@ -202,8 +201,8 @@ class BoostV2ViewModel(
         // ── DynISF pill ──
         val dynDisplay = if (bs.dynIsfValue > 0) {
             val converted = profileUtil.fromMgdlToUnits(bs.dynIsfValue)
-            if (isMgdl) String.format(Locale.getDefault(), "%.0f", converted)
-            else String.format(Locale.getDefault(), "%.1f", converted)
+            if (isMgdl) decimalFormatter.to0Decimal(converted)
+            else decimalFormatter.to1Decimal(converted)
         } else "---"
 
         // ── TDD pill (priority tddWeighted > tddFromDebug > tdd7d) ──
@@ -212,7 +211,7 @@ class BoostV2ViewModel(
             bs.tddFromDebug > 0 -> bs.tddFromDebug
             else                -> bs.tdd7d
         }
-        val tddDisplay = if (tddValue > 0) String.format(Locale.getDefault(), "%.1fu", tddValue) else "---"
+        val tddDisplay = if (tddValue > 0) decimalFormatter.to1Decimal(tddValue) + "u" else "---"
 
         // ── Profile pill ──
         val profileData = cache.profileFlow.value
@@ -297,7 +296,7 @@ class BoostV2ViewModel(
         // ── Dialog-detail helpers ──
         val lastBgDisplay = if (bs.lastBg > 0) profileUtil.fromMgdlToStringInUnits(bs.lastBg) else "---"
         val targetBgDisplay = if (bs.targetBgMgdl > 0) profileUtil.fromMgdlToStringInUnits(bs.targetBgMgdl) else "---"
-        val deviationSensRatio = bs.deviationSensRatio?.let { String.format(Locale.getDefault(), "%.2f", it) } ?: "---"
+        val deviationSensRatio = bs.deviationSensRatio?.let { decimalFormatter.to2Decimal(it) } ?: "---"
         val sensNormalTarget = if (bs.sensNormalTarget > 0) profileUtil.fromMgdlToStringInUnits(bs.sensNormalTarget) else "---"
 
         return BoostUiState(
@@ -331,18 +330,18 @@ class BoostV2ViewModel(
             // Calculation progress
             calcProgressPct = cache.calcProgressFlow.value,
             // IOB pill
-            iobTotal = String.format(Locale.getDefault(), "%.2fu", totalIob),
-            iobBolus = String.format(Locale.getDefault(), "%.2f", bolusIob.iob),
-            iobBasal = String.format(Locale.getDefault(), "%.2f", basalIob.basaliob),
+            iobTotal = decimalFormatter.to2Decimal(totalIob) + "u",
+            iobBolus = decimalFormatter.to2Decimal(bolusIob.iob),
+            iobBasal = decimalFormatter.to2Decimal(basalIob.basaliob),
             // DynISF pill
             dynIsfDisplay = dynDisplay,
             variableSensDisplay = dynDisplay,
             // TDD pill
             tddDisplay = tddDisplay,
-            tddWeighted = if (bs.tddWeighted > 0) String.format(Locale.getDefault(), "%.1f", bs.tddWeighted) else "---",
-            tddFromDebug = if (bs.tddFromDebug > 0) String.format(Locale.getDefault(), "%.1f", bs.tddFromDebug) else "---",
-            tdd7d = String.format(Locale.getDefault(), "%.1f", bs.tdd7d),
-            tdd24h = String.format(Locale.getDefault(), "%.1f", bs.tdd24h),
+            tddWeighted = if (bs.tddWeighted > 0) decimalFormatter.to1Decimal(bs.tddWeighted) else "---",
+            tddFromDebug = if (bs.tddFromDebug > 0) decimalFormatter.to1Decimal(bs.tddFromDebug) else "---",
+            tdd7d = decimalFormatter.to1Decimal(bs.tdd7d),
+            tdd24h = decimalFormatter.to1Decimal(bs.tdd24h),
             // Profile pill
             profileName = profileName,
             profilePct = profilePct,
@@ -357,18 +356,18 @@ class BoostV2ViewModel(
             isV5Active = bs.isV5Active,
             v5State = bs.v5State,
             v5Score = bs.v5Score,
-            v5ScoreDisplay = String.format(Locale.getDefault(), "%.2f", bs.v5Score),
-            v5ActionMultDisplay = String.format(Locale.getDefault(), "%.1f", bs.v5ActionMult),
+            v5ScoreDisplay = decimalFormatter.to2Decimal(bs.v5Score),
+            v5ActionMultDisplay = decimalFormatter.to1Decimal(bs.v5ActionMult),
             v5AgeDisplay = "${bs.v5Age}c",
-            v5DoseDisplay = String.format(Locale.getDefault(), "%.2f", bs.v5FinalDose),
-            v5BudgetDisplay = String.format(Locale.getDefault(), "%.2f", bs.v5Budget),
+            v5DoseDisplay = decimalFormatter.to2Decimal(bs.v5FinalDose),
+            v5BudgetDisplay = decimalFormatter.to2Decimal(bs.v5Budget),
             v5Brakes = bs.v5Brakes,
             v5GateRaw = bs.v5GateRaw,
             // Algorithm details for dialogs
-            deltaAccl = String.format(Locale.getDefault(), "%.1f", bs.deltaAccl),
+            deltaAccl = decimalFormatter.to1Decimal(bs.deltaAccl),
             insulinDivisor = if (bs.insulinDivisor > 0) bs.insulinDivisor.toString() else "---",
             lastBgDisplay = lastBgDisplay,
-            autosensRatio = String.format(Locale.getDefault(), "%.2f", bs.autosensRatio),
+            autosensRatio = decimalFormatter.to2Decimal(bs.autosensRatio),
             profilePercentage = bs.profilePercentage,
             targetBgDisplay = targetBgDisplay,
             scriptDebugText = bs.scriptDebugText,

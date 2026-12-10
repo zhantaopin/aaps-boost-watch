@@ -3,9 +3,10 @@ package app.aaps.ui.compose.overview.boost
 import androidx.compose.runtime.Composable
 import app.aaps.core.ui.compose.stringResource
 import app.aaps.core.interfaces.overview.BoostV5Brake
+import app.aaps.core.interfaces.utils.DecimalFormatter
+import app.aaps.core.ui.compose.LocalDecimalFormatter
 import app.aaps.core.ui.compose.dialogs.OkDialog
 import app.aaps.ui.UiStrings
-import java.util.Locale
 
 /**
  * Identifies which tappable element opened an in-screen detail dialog.
@@ -84,6 +85,7 @@ private fun TddDialog(s: BoostUiState, onDismiss: () -> Unit) {
 
 @Composable
 private fun V5Dialog(s: BoostUiState, onDismiss: () -> Unit) {
+    val formatter = LocalDecimalFormatter.current
     OkDialog(
         title = stringResource(UiStrings.boost_v2_dialog_v5_title),
         message = buildString {
@@ -96,7 +98,7 @@ private fun V5Dialog(s: BoostUiState, onDismiss: () -> Unit) {
             appendLine()
             append("Brakes:")
             if (s.v5Brakes.isEmpty()) append("\n  none")
-            else s.v5Brakes.forEach { append("\n  ${brakeLine(it)}") }
+            else s.v5Brakes.forEach { append("\n  ${brakeLine(it, formatter)}") }
             appendLine()
             appendLine()
             append("Delta accel: ${s.deltaAccl}%")
@@ -126,9 +128,9 @@ private fun ExerciseDialog(s: BoostUiState, onDismiss: () -> Unit) {
 private fun withUnits(value: String, units: String): String =
     if (value == "---") value else "$value $units"
 
-private fun brakeLine(b: BoostV5Brake): String =
+private fun brakeLine(b: BoostV5Brake, formatter: DecimalFormatter): String =
     if (b.isHard) "⛔ ${b.label} (hard disable)"
-    else "${b.label}: ×${String.format(Locale.getDefault(), "%.2f", b.factor)}"
+    else "${b.label}: ×${formatter.to2Decimal(b.factor)}"
 
 /** Appends the "--- Script Debug ---" trailer used by the TDD / V5 / Exercise dialogs. */
 private fun StringBuilder.appendScriptDebug(debug: String) {

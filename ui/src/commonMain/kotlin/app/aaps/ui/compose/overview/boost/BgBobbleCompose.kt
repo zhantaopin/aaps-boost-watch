@@ -1,6 +1,5 @@
 package app.aaps.ui.compose.overview.boost
 
-import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -8,15 +7,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.aaps.core.data.model.TrendArrow
@@ -49,11 +52,13 @@ fun BoostBgBobble(
     val unitsLabel = uiState.glucoseUnits
     val isStruck = !uiState.isActualBg
 
-    val secondaryArgb = BoostV2Colors.textSecondary.toArgb()
+    val secondaryColor = BoostV2Colors.textSecondary
     val surfaceColor = BoostV2Colors.cardBackground
     val strokeColor = BoostV2Colors.stroke
 
     val a11y = "Blood glucose $bgText $unitsLabel, ${uiState.deltaDisplay}, ${uiState.timeAgoDisplay}"
+
+    val textMeasurer = rememberTextMeasurer()
 
     Canvas(
         modifier = modifier
@@ -76,23 +81,25 @@ fun BoostBgBobble(
         val innerR = r - sw / 2f - 4f * dp
         drawCircle(zoneColor.copy(alpha = 0.12f), radius = innerR, center = Offset(cx, cy))
 
-        drawContext.canvas.nativeCanvas.apply {
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                textAlign = Paint.Align.CENTER
-                isFakeBoldText = true
-                textSize = innerR * 0.58f
-                color = zoneColor.toArgb()
-                if (isStruck) flags = flags or Paint.STRIKE_THRU_TEXT_FLAG
-            }
-            drawText(bgText, cx, cy + paint.textSize * 0.15f, paint)
-
-            val unitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                textAlign = Paint.Align.CENTER
-                textSize = innerR * 0.16f
-                color = secondaryArgb
-            }
-            drawText(unitsLabel, cx, cy + paint.textSize * 0.15f + unitPaint.textSize * 1.8f, unitPaint)
-        }
+        // BG value + units label, laid out with the text measurer so the same
+        // centre-alignment and baseline offsets as the source Paint(Align.CENTER) code hold.
+        val bgTextSizePx = innerR * 0.58f
+        val unitTextSizePx = innerR * 0.16f
+        val bgLayout = textMeasurer.measure(
+            bgText,
+            TextStyle(
+                color = zoneColor,
+                fontSize = bgTextSizePx.toSp(),
+                fontWeight = FontWeight.Bold,
+                textDecoration = if (isStruck) TextDecoration.LineThrough else null
+            )
+        )
+        val unitLayout = textMeasurer.measure(
+            unitsLabel,
+            TextStyle(color = secondaryColor, fontSize = unitTextSizePx.toSp())
+        )
+        drawCentred(bgLayout, cx, cy + bgTextSizePx * 0.15f)
+        drawCentred(unitLayout, cx, cy + bgTextSizePx * 0.15f + unitTextSizePx * 1.8f)
 
         drawTrendBadge(
             cx = cx, cy = cy, ringRadius = r, badgeRadius = br,
@@ -100,6 +107,11 @@ fun BoostBgBobble(
             zoneColor = zoneColor, surfaceColor = surfaceColor, ringDim = strokeColor, dp = dp
         )
     }
+}
+
+/** Draws [layout] horizontally centred at [cx] with its baseline at [baselineY] — the Paint.Align.CENTER semantics of the source. */
+private fun DrawScope.drawCentred(layout: TextLayoutResult, cx: Float, baselineY: Float) {
+    drawText(layout, topLeft = Offset(cx - layout.size.width / 2f, baselineY - layout.firstBaseline))
 }
 
 private fun DrawScope.drawTrendBadge(

@@ -14,28 +14,35 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.window.ComposeUIViewController
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
 import app.aaps.appshell.AapsAppRoot
 import app.aaps.appshell.StartupFailedScreen
 import app.aaps.appshell.navigation.AppRoute
 import app.aaps.appshell.navigation.ElementNavigator
+import app.aaps.appshell.navigation.NavigationRequest
 import app.aaps.appshell.navigation.appNavGraph
 import app.aaps.appshell.navigation.handleNotificationAction
 import app.aaps.appshell.navigation.handleQuickLaunchAction
 import app.aaps.appshell.navigation.handleSearchResultClick
 import app.aaps.core.interfaces.logging.AAPSLogger
 import app.aaps.core.interfaces.logging.LTag
+import app.aaps.core.interfaces.navigation.ElementType
+import app.aaps.core.interfaces.notifications.AlarmSound
 import app.aaps.core.interfaces.notifications.IosNotificationDelegate
 import app.aaps.core.interfaces.protection.ProtectionCheck
 import app.aaps.core.interfaces.protection.ProtectionResult
 import app.aaps.core.interfaces.resources.TextRefValueRegistry
+import app.aaps.core.keys.BooleanKey
 import app.aaps.core.keys.BooleanNonKey
 import app.aaps.core.keys.StringKey
 import app.aaps.core.objects.di.CoreObjectsGraph
@@ -66,6 +73,9 @@ import app.aaps.ui.compose.main.OverviewScreen
 import app.aaps.ui.compose.maintenance.ImportViewModel
 import app.aaps.ui.compose.maintenance.MaintenanceViewModel
 import app.aaps.ui.compose.manageSheet.ManageViewModel
+import app.aaps.ui.compose.overview.boost.BoostOverviewHost
+import app.aaps.ui.compose.overview.boost.BoostV2ViewModel
+import app.aaps.ui.compose.overview.boost.boostPanelPlugins
 import app.aaps.ui.compose.overview.chips.ChipsViewModel
 import app.aaps.ui.compose.overview.graphs.GraphViewModel
 import app.aaps.ui.compose.overview.statusLights.StatusViewModel
@@ -395,6 +405,12 @@ private fun AapsApp(app: StartedApp) {
                     initializer { graph.chipsViewModelFactory.create(graph.overviewDataCache) }
                 }
             )
+            // The Boost V2 overview, like the graph view model: assisted, built from its factory.
+            val boostViewModel: BoostV2ViewModel = viewModel(
+                factory = viewModelFactory {
+                    initializer { graph.boostV2ViewModelFactory.create(graph.overviewDataCache) }
+                }
+            )
 
             // The overview is the start destination, the same as Android and desktop. Settings
             // used to be, which left its back arrow inert - there was nothing behind it - and
@@ -409,6 +425,30 @@ private fun AapsApp(app: StartedApp) {
                         if (result == ProtectionResult.GRANTED) navController.navigate(AppRoute.SetupWizard.route)
                     }
                 }
+            }
+
+            // Boost: with "Open the Boost overview at start" on, the Boost V2 overview opens over the main
+            // screen once per launch, as on Android. rememberSaveable keeps a return from the background
+            // from opening it again after the user went back.
+            var boostOverviewOpenedAtStart by rememberSaveable { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                if (!boostOverviewOpenedAtStart && graph.preferences.get(BooleanKey.OverviewUseBoostOverviewV2) &&
+                    navController.currentDestination?.route == AppRoute.Main.route
+                ) navController.navigate(AppRoute.BoostV2Overview.route) { launchSingleTop = true }
+                boostOverviewOpenedAtStart = true
+            }
+
+            // Boost: the maintenance sheet and the about dialog live in the main overview, so opening either
+            // from the Boost screen pops that destination first. Remember why, and go back to it afterwards,
+            // unless the user navigated somewhere else out of the sheet. Same dance as ComposeMainActivity.
+            var returnToBoostAfterMainSheet by rememberSaveable { mutableStateOf(false) }
+            val mainUiState by mainViewModel.uiState.collectAsStateWithLifecycle()
+            LaunchedEffect(mainUiState.showMaintenanceSheet, mainUiState.showAboutDialog) {
+                if (!returnToBoostAfterMainSheet) return@LaunchedEffect
+                if (mainUiState.showMaintenanceSheet || mainUiState.showAboutDialog) return@LaunchedEffect
+                returnToBoostAfterMainSheet = false
+                if (navController.currentDestination?.route == AppRoute.Main.route)
+                    navController.navigate(AppRoute.BoostV2Overview.route) { launchSingleTop = true }
             }
 
             NavHost(navController = navController, startDestination = AppRoute.Main.route) {
@@ -496,9 +536,8 @@ private fun AapsApp(app: StartedApp) {
                             pumpCommunicationStatus = graph.pumpCommunicationStatus,
                             appName = appName,
                             authorizationFailedMessage = "Authorization failed",
-                            // No Boost V2 screen on this client: the state machine the master publishes
-                            // in its loop result has nowhere else to land, and the strip hides itself
-                            // whenever V5 was not the engine that decided the cycle.
+                            // The strip hides itself whenever V5 was not the engine that decided the
+                            // cycle; the full Boost V2 screen has its own destination below.
                             showBoostV5Strip = true,
                             onNavigate = { request -> navigator.handleNavigationRequest(request) },
                             onSearchResultClick = { entry -> navigator.handleSearchResultClick(entry) },
@@ -537,6 +576,50 @@ private fun AapsApp(app: StartedApp) {
                         )
                     }
                 )
+
+                // The Boost V2 overview as its own destination, mirroring the route ComposeMainActivity
+                // registers on Android. It uses this host's view models - the same ones the main overview
+                // holds - and the same navigator for every action it offers. The treatment/loop/scenes/
+                // manage view models are asked for here rather than beside `graphs` above: a `composable`
+                // destination IS a composable, so the factory lookup works inside it.
+                composable(AppRoute.BoostV2Overview.route) {
+                    val onBoostNavigate: (NavigationRequest) -> Unit = { request ->
+                        // These two are sheets of the main overview, which is not composed under this
+                        // screen. Pop to it first so the sheet has somewhere to render; the effect above
+                        // returns to Boost once the sheet closes.
+                        if (request is NavigationRequest.Element && (request.type == ElementType.MAINTENANCE || request.type == ElementType.ABOUT)) {
+                            returnToBoostAfterMainSheet = true
+                            navController.popBackStack(AppRoute.Main.route, inclusive = false)
+                        }
+                        navigator.handleNavigationRequest(request)
+                    }
+                    BoostOverviewHost(
+                        boostViewModel = boostViewModel,
+                        graphViewModel = graphs,
+                        mainViewModel = mainViewModel,
+                        treatmentViewModel = metroViewModel<TreatmentViewModel>(),
+                        loopActionViewModel = metroViewModel<LoopActionViewModel>(),
+                        scenesViewModel = metroViewModel<ScenesViewModel>(),
+                        manageViewModel = metroViewModel<ManageViewModel>(),
+                        panelPlugins = remember { boostPanelPlugins(graph.activePlugin.getPluginsList()) },
+                        notificationManager = graph.notificationManager,
+                        pumpCommunicationStatus = graph.pumpCommunicationStatus,
+                        onActionsError = { comment, title ->
+                            // The same error path the main overview uses here: uiInteraction turns it
+                            // into an alarm-level notification.
+                            graph.uiInteraction.runAlarm(comment, title, AlarmSound.BOLUS_ERROR)
+                        },
+                        onNavigate = onBoostNavigate,
+                        onBoostDetails = {
+                            graph.activePlugin.activeAPS?.let { aps -> aps::class.simpleName }?.let {
+                                navigator.handleNavigationRequest(NavigationRequest.Plugin(it))
+                            }
+                        },
+                        onNotificationActionClick = { notification -> navigator.handleNotificationAction(notification.id) },
+                        autoShowNotificationSheet = false,
+                        onAutoShowConsumed = {}
+                    )
+                }
             }
         }
     }

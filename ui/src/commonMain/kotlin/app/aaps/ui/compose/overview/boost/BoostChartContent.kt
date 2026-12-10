@@ -114,6 +114,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
+import kotlin.time.Clock
 
 /**
  * Two swappable chart implementations for the Boost V2 overview chart slot.
@@ -437,7 +438,7 @@ private fun V2BgGraph(
     if (treatmentData.boluses.isNotEmpty() || treatmentData.carbs.isNotEmpty()) lastTreatmentData.value = treatmentData
 
     val (minTimestamp, maxTimestamp) = derivedTimeRange ?: run {
-        val now = System.currentTimeMillis()
+        val now = Clock.System.now().toEpochMilliseconds()
         (now - Constants.GRAPH_TIME_RANGE_HOURS * 60 * 60 * 1000L) to now
     }
     val maxX = remember(minTimestamp, maxTimestamp) { timestampToX(maxTimestamp, minTimestamp) }
@@ -799,7 +800,7 @@ private fun V2LineGraph(
     modifier: Modifier = Modifier
 ) {
     val (minTimestamp, maxTimestamp) = derivedTimeRange ?: run {
-        val now = System.currentTimeMillis()
+        val now = Clock.System.now().toEpochMilliseconds()
         (now - Constants.GRAPH_TIME_RANGE_HOURS * 60 * 60 * 1000L) to now
     }
     val maxX = remember(minTimestamp, maxTimestamp) { timestampToX(maxTimestamp, minTimestamp) }
@@ -894,7 +895,7 @@ private fun V2ActivityGraph(
 ) {
     val colors = BoostV2Colors
     val (minTimestamp, maxTimestamp) = derivedTimeRange ?: run {
-        val now = System.currentTimeMillis()
+        val now = Clock.System.now().toEpochMilliseconds()
         (now - Constants.GRAPH_TIME_RANGE_HOURS * 60 * 60 * 1000L) to now
     }
     val maxX = remember(minTimestamp, maxTimestamp) { timestampToX(maxTimestamp, minTimestamp) }
