@@ -34,6 +34,12 @@ on:
         default: Debug
         type: choice
         options: [Debug, Release]
+  # Boost iOS port: build automatically on every push to the port branch, so each
+  # iteration compiles without a manual dispatch. The branch filter keeps main's
+  # "manual only" behaviour - remove this block once the port branch is merged.
+  push:
+    branches:
+      - feature/boost-ios-overview
 
 # Manual only. macOS runners are billed at 10x, and a tag push that builds the Android apps
 # must not also start a half-hour iOS job.
