@@ -163,7 +163,7 @@ private fun StringBuilder.appendScriptDebug(debug: String) {
  * OK stay fixed while only the text scrolls.
  */
 @Composable
-private fun BoostOkDialog(
+fun BoostOkDialog(
     title: String,
     message: String,
     onDismiss: () -> Unit

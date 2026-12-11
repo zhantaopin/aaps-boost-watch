@@ -159,18 +159,21 @@ fun BoostOverviewHost(
     LaunchedEffect(activeScene) { if (activeScene == null) showSceneSheet = false }
 
     var activePanel by remember { mutableStateOf<BoostV2Panel?>(null) }
+    var showBasalInfo by rememberSaveable { mutableStateOf(false) }
     var showLeaveConfirmation by rememberSaveable { mutableStateOf(false) }
     var leaveHandled by remember { mutableStateOf(false) }
+    val boostUiState by boostViewModel.uiState.collectAsStateWithLifecycle()
     val drawerOpen = drawerState.currentValue == DrawerValue.Open
     val notificationSheetOpen = showNotificationSheet && notifications.isNotEmpty()
     val sceneSheetOpen = showSceneSheet && runningScene != null
-    val overlayOpen = activePanel != null || notificationSheetOpen || showLoopActionSheet ||
+    val overlayOpen = activePanel != null || showBasalInfo || notificationSheetOpen || showLoopActionSheet ||
         sceneSheetOpen || manageSheetState.visible || manageSheetState.confirmationVisible ||
         actionConfirmation != null || drawerOpen
 
     val requestLeave: () -> Unit = {
         when {
             activePanel != null -> activePanel = null
+            showBasalInfo -> showBasalInfo = false
             manageSheetState.confirmationVisible -> manageSheetState.dismissConfirmation()
             actionConfirmation != null -> mainViewModel.dismissActionConfirmation()
             notificationSheetOpen -> showNotificationSheet = false
@@ -239,6 +242,7 @@ fun BoostOverviewHost(
                 onMenu = { scope.launch { drawerState.open() } },
                 onBack = requestLeave,
                 onBoostDetails = onBoostDetails,
+                onBasalInfo = { showBasalInfo = true },
                 activePanel = activePanel,
                 onPanelChange = { activePanel = it },
                 onElement = { element -> onNavigate(NavigationRequest.Element(element)) },
@@ -293,6 +297,15 @@ fun BoostOverviewHost(
                 mainViewModel.dismissExpiredScene()
             },
             onClose = { showSceneSheet = false }
+        )
+    }
+
+    // Basal chip tap: the TBR / base basal detail, the same text the main overview's TBR info shows.
+    if (showBasalInfo && boostUiState.basalInfoText != null) {
+        BoostOkDialog(
+            title = boostUiState.basalInfoTitle.orEmpty(),
+            message = boostUiState.basalInfoText.orEmpty(),
+            onDismiss = { showBasalInfo = false }
         )
     }
 

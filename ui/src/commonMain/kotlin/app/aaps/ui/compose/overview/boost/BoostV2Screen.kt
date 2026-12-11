@@ -112,6 +112,7 @@ fun BoostV2Screen(
     onMenu: () -> Unit = {},
     onBack: () -> Unit = {},
     onBoostDetails: () -> Unit = {},
+    onBasalInfo: () -> Unit = {},
     activePanel: BoostV2Panel? = null,
     onPanelChange: (BoostV2Panel?) -> Unit = {},
     onElement: (ElementType) -> Unit = {},
@@ -135,6 +136,7 @@ fun BoostV2Screen(
             onMenu = onMenu,
             onBack = onBack,
             onBoostDetails = onBoostDetails,
+            onBasalInfo = onBasalInfo,
             onSettings = { onElement(ElementType.SETTINGS) },
             onLoop = { onElement(ElementType.RUNNING_MODE) }
         )
@@ -226,6 +228,7 @@ private fun TopNavBar(
     onMenu: () -> Unit,
     onBack: () -> Unit,
     onBoostDetails: () -> Unit,
+    onBasalInfo: () -> Unit,
     onSettings: () -> Unit,
     onLoop: () -> Unit
 ) {
@@ -268,6 +271,19 @@ private fun TopNavBar(
                 )
             }
             Spacer(Modifier.width(2.dp))
+        }
+        // Current basal chip (TBR-aware) → basal info dialog
+        uiState.basalDisplay?.let { basal ->
+            Text(
+                text = basal,
+                color = BoostV2Colors.textSecondary,
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .clickable(onClickLabel = basal) { onBasalInfo() }
+                    .padding(horizontal = 6.dp, vertical = 4.dp)
+            )
         }
         // AID status + dot → loop dialog
         Row(
@@ -643,6 +659,7 @@ fun BoostV2Route(
     onMenu: () -> Unit = {},
     onBack: () -> Unit = {},
     onBoostDetails: () -> Unit = {},
+    onBasalInfo: () -> Unit = {},
     activePanel: BoostV2Panel? = null,
     onPanelChange: (BoostV2Panel?) -> Unit = {},
     onElement: (ElementType) -> Unit = {},
@@ -679,6 +696,7 @@ fun BoostV2Route(
         onMenu = onMenu,
         onBack = onBack,
         onBoostDetails = onBoostDetails,
+        onBasalInfo = onBasalInfo,
         activePanel = activePanel,
         onPanelChange = onPanelChange,
         onElement = onElement,

@@ -10,6 +10,8 @@ import app.aaps.core.interfaces.notifications.NotificationManager
 import app.aaps.core.interfaces.plugin.PluginBaseWithPreferences
 import app.aaps.core.interfaces.plugin.PluginDescription
 import app.aaps.core.interfaces.resources.TextResolver
+import app.aaps.core.interfaces.rx.bus.RxBus
+import app.aaps.core.interfaces.utils.DateUtil
 import app.aaps.core.keys.BooleanKey
 import app.aaps.core.keys.DoubleKey
 import app.aaps.core.keys.IntKey
@@ -21,6 +23,7 @@ import app.aaps.core.ui.CoreUiStrings
 import app.aaps.core.ui.compose.icons.IcPluginOpenAPS
 import app.aaps.core.ui.compose.preference.PreferenceSubScreenDef
 import app.aaps.plugins.aps.ApsStrings
+import app.aaps.plugins.aps.compose.OpenAPSComposeContent
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -42,6 +45,10 @@ import dev.zacsweers.metro.IntKey as MetroIntKey
  *      is swapped in as the active dosing engine.
  *   3. The user can edit *all* Boost V5 algorithm parameters here — every key is Bidirectional
  *      so edits round-trip to the master and take effect on the next loop cycle.
+ *   4. The BOOST badge and the Boost overview's panel tabs can open its plugin page — the same
+ *      shared [OpenAPSComposeContent] the Android plugin wires — instead of the page silently
+ *      not existing on iOS. On a follower the engine never runs, so the page shows its
+ *      no-result placeholder until data arrives.
  *
  * Why the same IntKey (236)? Because PluginType.APS stores the active selection as an int key
  * (see ActivePluginSelectionType.Aps), and both platforms need the same number so the sync
@@ -70,9 +77,20 @@ class OpenAPSBoostV5PluginStub(
     preferences: Preferences,
     notificationManager: NotificationManager,
     config: Config,
+    // The shared OpenAPS plugin page, wired like the Android plugin does.
+    private val rxBus: RxBus,
+    private val dateUtil: DateUtil,
 ) : PluginBaseWithPreferences(
     PluginDescription()
         .mainType(PluginType.APS)
+        .composeContent { plugin ->
+            OpenAPSComposeContent(
+                apsPlugin = plugin as APS,
+                rxBus = rxBus,
+                rh = rh,
+                dateUtil = dateUtil
+            )
+        }
         .icon(IcPluginOpenAPS)
         .pluginName(ApsStrings.openaps_boost_v5)
         .preferencesVisibleInSimpleMode(true)

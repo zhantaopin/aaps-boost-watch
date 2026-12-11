@@ -592,15 +592,7 @@ private fun AapsApp(app: StartedApp) {
                             returnToBoostAfterMainSheet = true
                             navController.popBackStack(AppRoute.Main.route, inclusive = false)
                         }
-                        // iOS's Boost APS stub has no live plugin screen. Open its real settings instead
-                        // of letting openPlugin() silently do nothing when there is no Compose content.
-                        val effectiveRequest = if (request is NavigationRequest.Plugin) {
-                            val plugin = graph.activePlugin.getPluginsList().find { it::class.simpleName == request.className }
-                            if (plugin != null && !plugin.hasComposeContent() && plugin.hasPreferences())
-                                NavigationRequest.PluginPreferences(request.className)
-                            else request
-                        } else request
-                        navigator.handleNavigationRequest(effectiveRequest)
+                        navigator.handleNavigationRequest(request)
                     }
                     BoostOverviewHost(
                         boostViewModel = boostViewModel,
