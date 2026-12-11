@@ -46,7 +46,8 @@ fun OkCancelDialog(
     icon: ImageVector? = null,
     iconTint: Color = MaterialTheme.colorScheme.primary,
     onConfirm: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    confirmLabel: String? = null
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -96,7 +97,7 @@ fun OkCancelDialog(
         },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text(stringResource(CoreUiStrings.ok))
+                Text(confirmLabel ?: stringResource(CoreUiStrings.ok))
             }
         },
         dismissButton = {
@@ -119,7 +120,8 @@ fun OkCancelDialog(
     icon: ImageVector? = null,
     iconTint: Color = MaterialTheme.colorScheme.primary,
     onConfirm: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    confirmLabel: String? = null
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -169,7 +171,7 @@ fun OkCancelDialog(
         },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text(stringResource(CoreUiStrings.ok))
+                Text(confirmLabel ?: stringResource(CoreUiStrings.ok))
             }
         },
         dismissButton = {

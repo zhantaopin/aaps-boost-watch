@@ -1,11 +1,28 @@
 package app.aaps.ui.compose.overview.boost
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import app.aaps.core.ui.CoreUiStrings
+import app.aaps.core.ui.compose.htmlToAnnotatedString
 import app.aaps.core.ui.compose.stringResource
 import app.aaps.core.interfaces.overview.BoostV5Brake
 import app.aaps.core.interfaces.utils.DecimalFormatter
 import app.aaps.core.ui.compose.LocalDecimalFormatter
-import app.aaps.core.ui.compose.dialogs.OkDialog
 import app.aaps.ui.UiStrings
 
 /**
@@ -38,7 +55,7 @@ fun BoostV2DetailDialog(
 
 @Composable
 private fun IobDialog(s: BoostUiState, onDismiss: () -> Unit) {
-    OkDialog(
+    BoostOkDialog(
         title = stringResource(UiStrings.boost_v2_dialog_iob_title),
         message = buildString {
             appendLine("Total: ${s.iobTotal}")
@@ -51,7 +68,7 @@ private fun IobDialog(s: BoostUiState, onDismiss: () -> Unit) {
 
 @Composable
 private fun DynIsfDialog(s: BoostUiState, onDismiss: () -> Unit) {
-    OkDialog(
+    BoostOkDialog(
         title = stringResource(UiStrings.boost_v2_dialog_dynisf_title),
         message = buildString {
             appendLine("Dynamic ISF: ${withUnits(s.variableSensDisplay, s.glucoseUnits + "/U")}")   // glucose units per unit of insulin
@@ -70,7 +87,7 @@ private fun DynIsfDialog(s: BoostUiState, onDismiss: () -> Unit) {
 
 @Composable
 private fun TddDialog(s: BoostUiState, onDismiss: () -> Unit) {
-    OkDialog(
+    BoostOkDialog(
         title = stringResource(UiStrings.boost_v2_dialog_tdd_title),
         message = buildString {
             appendLine("oapsProfile.TDD: ${s.tddWeighted}")
@@ -86,7 +103,7 @@ private fun TddDialog(s: BoostUiState, onDismiss: () -> Unit) {
 @Composable
 private fun V5Dialog(s: BoostUiState, onDismiss: () -> Unit) {
     val formatter = LocalDecimalFormatter.current
-    OkDialog(
+    BoostOkDialog(
         title = stringResource(UiStrings.boost_v2_dialog_v5_title),
         message = buildString {
             appendLine("State: ${s.v5State.label} (${s.v5State.verb}) · age ${s.v5AgeDisplay}")
@@ -110,7 +127,7 @@ private fun V5Dialog(s: BoostUiState, onDismiss: () -> Unit) {
 
 @Composable
 private fun ExerciseDialog(s: BoostUiState, onDismiss: () -> Unit) {
-    OkDialog(
+    BoostOkDialog(
         title = stringResource(UiStrings.boost_v2_dialog_exercise_title),
         message = buildString {
             appendLine("Current: ${s.activityDetail}")
@@ -137,5 +154,51 @@ private fun StringBuilder.appendScriptDebug(debug: String) {
     appendLine()
     appendLine()
     appendLine("--- Script Debug ---")
-    append(debug.ifBlank { "(no debug output)" }.take(2000))
+    append(debug.ifBlank { "(no debug output)" })
+}
+
+/**
+ * Boost's long decision/debug dialogs need a bounded, scrolling body. A plain [AlertDialog] lets a
+ * long message measure beyond the window and pushes its confirm button off-screen. The title and
+ * OK stay fixed while only the text scrolls.
+ */
+@Composable
+private fun BoostOkDialog(
+    title: String,
+    message: String,
+    onDismiss: () -> Unit
+) {
+    val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = title,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { heading() },
+                textAlign = TextAlign.Center
+            )
+        },
+        text = {
+            Text(
+                text = message.htmlToAnnotatedString(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(
+                        max = (windowHeight * 0.58f).coerceAtMost(
+                            windowHeight - 140.dp
+                        ).coerceAtLeast(0.dp)
+                    )
+                    .verticalScroll(rememberScrollState()),
+                style = MaterialTheme.typography.bodyMedium
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(CoreUiStrings.ok))
+            }
+        },
+        properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true)
+    )
 }

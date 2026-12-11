@@ -48,6 +48,7 @@ import app.aaps.appshell.navigation.appNavGraph
 import app.aaps.appshell.navigation.handleNotificationAction
 import app.aaps.appshell.navigation.handleQuickLaunchAction
 import app.aaps.appshell.navigation.handleSearchResultClick
+import app.aaps.appshell.navigation.safePopBackStack
 import app.aaps.core.interfaces.bgQualityCheck.BgQualityCheck
 import app.aaps.core.interfaces.clientcontrol.ClientControlActionDispatcher
 import app.aaps.core.interfaces.configuration.Config
@@ -688,6 +689,7 @@ class ComposeMainActivity : MetroAppCompatActivity() {
                     onActionsError = { comment, title -> uiInteraction.runAlarm(comment, title, AlarmSound.BOLUS_ERROR) },
                     onNavigate = onBoostNavigate,
                     onBoostDetails = { activePlugin.activeAPS?.let { aps -> aps::class.simpleName }?.let { handleNavigationRequest(NavigationRequest.Plugin(it), navController) } },
+                    onLeaveBoost = { navController.safePopBackStack() },
                     onNotificationActionClick = { notification -> handleNotificationAction(notification.id, navController) },
                     autoShowNotificationSheet = _autoShowNotifications.value,
                     onAutoShowConsumed = { _autoShowNotifications.value = false }

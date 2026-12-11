@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -109,15 +110,16 @@ fun BoostV2Screen(
     chartContent: @Composable () -> Unit = {},
     panelTabs: @Composable () -> Unit = {},
     onMenu: () -> Unit = {},
+    onBack: () -> Unit = {},
     onBoostDetails: () -> Unit = {},
+    activePanel: BoostV2Panel? = null,
+    onPanelChange: (BoostV2Panel?) -> Unit = {},
     onElement: (ElementType) -> Unit = {},
     onAcceptTemp: () -> Unit = {},
     onQuickWizard: (String) -> Unit = {},
     onUserAction: (String) -> Unit = {}
 ) {
-    // Which detail dialog (if any) is open — pure in-screen state.
-    var activePanel: BoostV2Panel? by remember { mutableStateOf(null) }
-
+    // Which detail dialog (if any) is open is hoisted so the host can give it back-priority.
     Column(
         // Background before the caller's system bar padding, so the bars sit on the overview colour
         // and not on the window background, which follows the phone's light or dark mode.
@@ -131,6 +133,7 @@ fun BoostV2Screen(
             activeScene = activeScene,
             onSceneClick = onSceneClick,
             onMenu = onMenu,
+            onBack = onBack,
             onBoostDetails = onBoostDetails,
             onSettings = { onElement(ElementType.SETTINGS) },
             onLoop = { onElement(ElementType.RUNNING_MODE) }
@@ -150,20 +153,20 @@ fun BoostV2Screen(
                     HeroSection(
                         uiState = uiState,
                         onTempTarget = { onElement(ElementType.TEMP_TARGET_MANAGEMENT) },
-                        onExercise = { activePanel = BoostV2Panel.EXERCISE }
+                        onExercise = { onPanelChange(BoostV2Panel.EXERCISE) }
                     )
 
                     StatPillsRow(
                         uiState = uiState,
-                        onIob = { activePanel = BoostV2Panel.IOB },
-                        onDynIsf = { activePanel = BoostV2Panel.DYNISF },
-                        onTdd = { activePanel = BoostV2Panel.TDD },
+                        onIob = { onPanelChange(BoostV2Panel.IOB) },
+                        onDynIsf = { onPanelChange(BoostV2Panel.DYNISF) },
+                        onTdd = { onPanelChange(BoostV2Panel.TDD) },
                         onProfile = { onElement(ElementType.PROFILE_MANAGEMENT) }
                     )
 
                     if (uiState.isV5Active) {
                         Spacer(Modifier.height(6.dp))
-                        V5Strip(uiState, onClick = { activePanel = BoostV2Panel.V5 })
+                        V5Strip(uiState, onClick = { onPanelChange(BoostV2Panel.V5) })
                     }
 
                     Spacer(Modifier.height(6.dp))
@@ -210,7 +213,7 @@ fun BoostV2Screen(
         }
     }
 
-    BoostV2DetailDialog(panel = activePanel, uiState = uiState, onDismiss = { activePanel = null })
+    BoostV2DetailDialog(panel = activePanel, uiState = uiState, onDismiss = { onPanelChange(null) })
 }
 
 // ── Top nav bar ───────────────────────────────────────────────────────────────
@@ -221,6 +224,7 @@ private fun TopNavBar(
     activeScene: Boolean,
     onSceneClick: () -> Unit,
     onMenu: () -> Unit,
+    onBack: () -> Unit,
     onBoostDetails: () -> Unit,
     onSettings: () -> Unit,
     onLoop: () -> Unit
@@ -231,6 +235,9 @@ private fun TopNavBar(
             .fillMaxWidth()
             .padding(vertical = 2.dp)
     ) {
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(CoreUiStrings.back), tint = BoostV2Colors.textPrimary)
+        }
         IconButton(onClick = onMenu) {
             Icon(Icons.Default.Menu, contentDescription = stringResource(CoreUiStrings.open_navigation), tint = BoostV2Colors.textPrimary)
         }
@@ -246,7 +253,6 @@ private fun TopNavBar(
                 .padding(horizontal = 10.dp, vertical = 4.dp)
         )
         // No search field in the Boost appearance: the space it took goes to the badge and AID status.
-        Spacer(Modifier.weight(1f))
         // A scene is running: lit left of AID, and tappable for its name, time left and End.
         if (activeScene) {
             Box(
@@ -266,12 +272,19 @@ private fun TopNavBar(
         // AID status + dot → loop dialog
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.clickable { onLoop() }
+            horizontalArrangement = Arrangement.End,
+            modifier = Modifier
+                .weight(1f)
+                .clickable { onLoop() }
         ) {
             Text(
                 text = uiState.aidStatusText,
                 color = BoostV2Colors.textPrimary,
-                fontSize = 11.sp
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.End,
+                modifier = Modifier.weight(1f, fill = false)
             )
             Spacer(Modifier.width(4.dp))
             Box(
@@ -628,7 +641,10 @@ fun BoostV2Route(
     modifier: Modifier = Modifier,
     panelTabs: @Composable () -> Unit = {},
     onMenu: () -> Unit = {},
+    onBack: () -> Unit = {},
     onBoostDetails: () -> Unit = {},
+    activePanel: BoostV2Panel? = null,
+    onPanelChange: (BoostV2Panel?) -> Unit = {},
     onElement: (ElementType) -> Unit = {},
     onAcceptTemp: () -> Unit = {},
     onQuickWizard: (String) -> Unit = {},
@@ -661,7 +677,10 @@ fun BoostV2Route(
         },
         panelTabs = panelTabs,
         onMenu = onMenu,
+        onBack = onBack,
         onBoostDetails = onBoostDetails,
+        activePanel = activePanel,
+        onPanelChange = onPanelChange,
         onElement = onElement,
         onAcceptTemp = onAcceptTemp,
         onQuickWizard = onQuickWizard,

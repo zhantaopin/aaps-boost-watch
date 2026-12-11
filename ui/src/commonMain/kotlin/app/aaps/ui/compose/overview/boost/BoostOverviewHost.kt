@@ -37,6 +37,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import app.aaps.core.data.model.ActiveSceneState
 import app.aaps.core.interfaces.navigation.ElementType
 import app.aaps.core.interfaces.notifications.AapsNotification
@@ -52,6 +55,7 @@ import app.aaps.core.ui.compose.dialogs.ThreeButtonDialog
 import app.aaps.core.ui.compose.navigation.NavigationRequest
 import app.aaps.core.ui.compose.pump.PumpCommunicationStatus
 import app.aaps.core.ui.compose.stringResource
+import app.aaps.ui.UiStrings
 import app.aaps.ui.compose.loopSheet.LoopActionBottomSheet
 import app.aaps.ui.compose.loopSheet.LoopActionViewModel
 import app.aaps.ui.compose.main.MainDrawer
@@ -91,6 +95,7 @@ fun BoostOverviewHost(
     pumpCommunicationStatus: PumpCommunicationStatus,
     onNavigate: (NavigationRequest) -> Unit,
     onBoostDetails: () -> Unit,
+    onLeaveBoost: () -> Unit,
     onActionsError: (String, String) -> Unit,
     onNotificationActionClick: (AapsNotification) -> Unit,
     autoShowNotificationSheet: Boolean = false,
@@ -102,6 +107,7 @@ fun BoostOverviewHost(
     val pumpStatusBanner by pumpCommunicationStatus.statusBannerFlow.collectAsStateWithLifecycle()
     val notifications by notificationManager.notifications.collectAsStateWithLifecycle()
     val mainState by mainViewModel.uiState.collectAsStateWithLifecycle()
+    val actionConfirmation by mainViewModel.actionConfirmation.collectAsStateWithLifecycle()
     val showPanelTabs by boostViewModel.showPanelTabs.collectAsStateWithLifecycle()
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -148,8 +154,49 @@ fun BoostOverviewHost(
     val sceneChainTargetName by mainViewModel.activeSceneChainTargetName.collectAsStateWithLifecycle()
     val masterReachable by mainViewModel.masterReachable.collectAsStateWithLifecycle()
     var showSceneSheet by rememberSaveable { mutableStateOf(false) }
+    val runningScene = activeScene
     // A scene that ends while its sheet is open leaves no state behind: close the sheet with it.
     LaunchedEffect(activeScene) { if (activeScene == null) showSceneSheet = false }
+
+    var activePanel by remember { mutableStateOf<BoostV2Panel?>(null) }
+    var showLeaveConfirmation by rememberSaveable { mutableStateOf(false) }
+    var leaveHandled by remember { mutableStateOf(false) }
+    val drawerOpen = drawerState.currentValue == DrawerValue.Open
+    val notificationSheetOpen = showNotificationSheet && notifications.isNotEmpty()
+    val sceneSheetOpen = showSceneSheet && runningScene != null
+    val overlayOpen = activePanel != null || notificationSheetOpen || showLoopActionSheet ||
+        sceneSheetOpen || manageSheetState.visible || manageSheetState.confirmationVisible ||
+        actionConfirmation != null || drawerOpen
+
+    val requestLeave: () -> Unit = {
+        when {
+            activePanel != null -> activePanel = null
+            manageSheetState.confirmationVisible -> manageSheetState.dismissConfirmation()
+            actionConfirmation != null -> mainViewModel.dismissActionConfirmation()
+            notificationSheetOpen -> showNotificationSheet = false
+            showLoopActionSheet -> showLoopActionSheet = false
+            sceneSheetOpen -> showSceneSheet = false
+            manageSheetState.visible -> manageSheetState.dismiss()
+            drawerOpen -> scope.launch { drawerState.close() }
+            else -> {
+                // A pop can be skipped while a navigation transition is still running. A later,
+                // deliberate attempt must not remain locked by the previous confirmation.
+                leaveHandled = false
+                showLeaveConfirmation = true
+            }
+        }
+    }
+
+    // While a dialog/sheet/drawer owns back, leave this disabled so its own back handler consumes
+    // the event. This handler is only responsible for the overview itself.
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = !overlayOpen && !showLeaveConfirmation,
+        onBackCompleted = {
+            leaveHandled = false
+            showLeaveConfirmation = true
+        }
+    )
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -190,7 +237,10 @@ fun BoostOverviewHost(
                     )
                 },
                 onMenu = { scope.launch { drawerState.open() } },
+                onBack = requestLeave,
                 onBoostDetails = onBoostDetails,
+                activePanel = activePanel,
+                onPanelChange = { activePanel = it },
                 onElement = { element -> onNavigate(NavigationRequest.Element(element)) },
                 onAcceptTemp = { showLoopActionSheet = true },
                 onQuickWizard = { guid -> onNavigate(NavigationRequest.QuickWizard(guid)) },
@@ -227,7 +277,6 @@ fun BoostOverviewHost(
     }
 
     // Tapping the scene light in the top bar opens the running scene: what it is, how long is left, how to stop it.
-    val runningScene = activeScene
     if (showSceneSheet && runningScene != null) {
         BoostSceneSheet(
             state = runningScene,
@@ -247,9 +296,24 @@ fun BoostOverviewHost(
         )
     }
 
+    if (showLeaveConfirmation) {
+        BoostLeaveConfirmation(
+            onConfirm = {
+                if (!leaveHandled) {
+                    leaveHandled = true
+                    showLeaveConfirmation = false
+                    onLeaveBoost()
+                }
+            },
+            onDismiss = {
+                leaveHandled = false
+                showLeaveConfirmation = false
+            }
+        )
+    }
+
     // The confirmation the main overview shows for automation actions, rendered here because the
     // main overview is not composed while this screen is open.
-    val actionConfirmation by mainViewModel.actionConfirmation.collectAsStateWithLifecycle()
     actionConfirmation?.let { confirmation ->
         val secondaryAction = confirmation.secondaryAction
         val secondaryLabel = confirmation.secondaryLabel
@@ -274,6 +338,25 @@ fun BoostOverviewHost(
             )
         }
     }
+}
+
+@Composable
+internal fun BoostLeaveConfirmation(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    // A double tap can invoke the button again before the host removes the dialog. Only the first
+    // tap may leave; a dismiss racing with that first tap must not cancel the decision either.
+    var confirmed by remember { mutableStateOf(false) }
+    OkCancelDialog(
+        title = stringResource(UiStrings.boost_v2_leave_title),
+        message = stringResource(UiStrings.boost_v2_leave_message),
+        confirmLabel = stringResource(CoreUiStrings.confirm),
+        onConfirm = {
+            if (!confirmed) {
+                confirmed = true
+                onConfirm()
+            }
+        },
+        onDismiss = { if (!confirmed) onDismiss() }
+    )
 }
 
 /**

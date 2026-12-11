@@ -22,6 +22,7 @@ import app.aaps.core.interfaces.db.PersistenceLayer
 import app.aaps.core.interfaces.iob.IobCobCalculator
 import app.aaps.core.interfaces.logging.AAPSLogger
 import app.aaps.core.interfaces.logging.UserEntryLogger
+import app.aaps.core.interfaces.nsclient.ProcessedDeviceStatusData
 import app.aaps.core.interfaces.overview.graph.OverviewDataCache
 import app.aaps.core.interfaces.overview.graph.ProfileDisplayData
 import app.aaps.core.interfaces.overview.graph.RunningModeDisplayData
@@ -113,6 +114,7 @@ internal class MainViewModelTest {
     @Mock private lateinit var activeSceneManager: ActiveSceneSync
     @Mock private lateinit var rxBus: RxBus
     @Mock private lateinit var nsClient: NsClient
+    @Mock private lateinit var processedDeviceStatusData: ProcessedDeviceStatusData
     @Mock private lateinit var visibilityContext: VisibilityContext
     @Mock private lateinit var eatReminder: EatReminder
     @Mock private lateinit var clientControlDispatcher: ClientControlActionDispatcher
@@ -168,7 +170,7 @@ internal class MainViewModelTest {
         overviewDataCache, iobCobCalculator, profileFunction, constraintChecker, quickWizard,
         automation, persistenceLayer, aapsLogger, quickLaunchResolver, wizardExecutor,
         batchExecutor, uel, loop, protectionCheck, sceneActions, sceneChainTargetResolver,
-        sceneStore, activeSceneManager, rxBus, nsClient, visibilityContext,
+        sceneStore, activeSceneManager, rxBus, nsClient, processedDeviceStatusData, visibilityContext,
         CoroutineScope(UnconfinedTestDispatcher()), eatReminder, clientControlDispatcher
     )
 

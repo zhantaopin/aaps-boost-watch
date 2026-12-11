@@ -84,14 +84,16 @@ fun ManageSheetHost(
         )
     }
 
-    return remember {
-        ManageSheetState(
-            show = {
-                manageViewModel.refreshState()
-                visible = true
-            }
-        )
-    }
+    return ManageSheetState(
+        visible = visible,
+        confirmationVisible = confirmation != null,
+        show = {
+            manageViewModel.refreshState()
+            visible = true
+        },
+        dismiss = { visible = false },
+        dismissConfirmation = { confirmation = null }
+    )
 }
 
 /** Alarm title for a failed cancel relay, by action — mirrors the previous per-button titles. */
@@ -102,5 +104,9 @@ private fun ElementType.deliveryErrorTitle(): String = when (this) {
 
 /** Handle returned by [ManageSheetHost] to trigger the sheet from outside. */
 class ManageSheetState(
+    val visible: Boolean,
+    val confirmationVisible: Boolean,
     val show: () -> Unit,
+    val dismiss: () -> Unit,
+    val dismissConfirmation: () -> Unit
 )

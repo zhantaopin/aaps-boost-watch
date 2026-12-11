@@ -456,5 +456,7 @@
     <string name="boost_v2_dialog_tdd_title">Total Daily Dose</string>
     <string name="boost_v2_dialog_v5_title">Boost decision</string>
     <string name="boost_v2_dialog_exercise_title">Exercise / Activity Mode</string>
+    <string name="boost_v2_leave_title">Leave Boost page?</string>
+    <string name="boost_v2_leave_message">This closes Boost and returns to the standard overview. AAPS stays open.</string>
 
 </resources>

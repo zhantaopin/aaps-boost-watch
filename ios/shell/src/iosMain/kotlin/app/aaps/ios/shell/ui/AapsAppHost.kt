@@ -33,6 +33,7 @@ import app.aaps.appshell.navigation.appNavGraph
 import app.aaps.appshell.navigation.handleNotificationAction
 import app.aaps.appshell.navigation.handleQuickLaunchAction
 import app.aaps.appshell.navigation.handleSearchResultClick
+import app.aaps.appshell.navigation.safePopBackStack
 import app.aaps.core.interfaces.logging.AAPSLogger
 import app.aaps.core.interfaces.logging.LTag
 import app.aaps.core.interfaces.navigation.ElementType
@@ -591,7 +592,15 @@ private fun AapsApp(app: StartedApp) {
                             returnToBoostAfterMainSheet = true
                             navController.popBackStack(AppRoute.Main.route, inclusive = false)
                         }
-                        navigator.handleNavigationRequest(request)
+                        // iOS's Boost APS stub has no live plugin screen. Open its real settings instead
+                        // of letting openPlugin() silently do nothing when there is no Compose content.
+                        val effectiveRequest = if (request is NavigationRequest.Plugin) {
+                            val plugin = graph.activePlugin.getPluginsList().find { it::class.simpleName == request.className }
+                            if (plugin != null && !plugin.hasComposeContent() && plugin.hasPreferences())
+                                NavigationRequest.PluginPreferences(request.className)
+                            else request
+                        } else request
+                        navigator.handleNavigationRequest(effectiveRequest)
                     }
                     BoostOverviewHost(
                         boostViewModel = boostViewModel,
@@ -612,9 +621,10 @@ private fun AapsApp(app: StartedApp) {
                         onNavigate = onBoostNavigate,
                         onBoostDetails = {
                             graph.activePlugin.activeAPS?.let { aps -> aps::class.simpleName }?.let {
-                                navigator.handleNavigationRequest(NavigationRequest.Plugin(it))
+                                onBoostNavigate(NavigationRequest.Plugin(it))
                             }
                         },
+                        onLeaveBoost = { navController.safePopBackStack() },
                         onNotificationActionClick = { notification -> navigator.handleNotificationAction(notification.id) },
                         autoShowNotificationSheet = false,
                         onAutoShowConsumed = {}
