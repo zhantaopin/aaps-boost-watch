@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.aaps.core.data.model.TrendArrow
+import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -119,7 +120,7 @@ private fun DrawScope.drawTrendBadge(
     trendAngleDeg: Float, chevronRotateDeg: Float,
     zoneColor: Color, surfaceColor: Color, ringDim: Color, dp: Float
 ) {
-    val rad = Math.toRadians((trendAngleDeg - 90).toDouble())
+    val rad = (trendAngleDeg - 90).toDouble() / 180.0 * PI
     val bx = cx + ringRadius * cos(rad).toFloat()
     val by = cy + ringRadius * sin(rad).toFloat()
 
