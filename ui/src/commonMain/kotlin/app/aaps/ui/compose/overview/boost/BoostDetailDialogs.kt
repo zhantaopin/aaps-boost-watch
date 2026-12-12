@@ -185,9 +185,13 @@ fun BoostOkDialog(
                 text = message.htmlToAnnotatedString(),
                 modifier = Modifier
                     .fillMaxWidth()
+                    // Title, button and dialog padding together take roughly 160dp, and a plain
+                    // fraction cap still overflows the window on very small screens (368x448 watch
+                    // sizes): the M3 dialog clips instead of scrolling. Bound the body by both, so
+                    // the whole dialog always fits and only the text scrolls.
                     .heightIn(
-                        max = (windowHeight * 0.58f).coerceAtMost(
-                            windowHeight - 140.dp
+                        max = (windowHeight - 160.dp).coerceAtMost(
+                            windowHeight * 0.5f
                         ).coerceAtLeast(0.dp)
                     )
                     .verticalScroll(rememberScrollState()),
