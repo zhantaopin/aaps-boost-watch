@@ -459,7 +459,5 @@
     <string name="boost_v2_dialog_exercise_title">Exercise / Activity Mode</string>
     <string name="boost_v2_leave_title">Leave Boost page?</string>
     <string name="boost_v2_leave_message">This closes Boost and returns to the standard overview. AAPS stays open.</string>
-    <string name="boost_v2_basal_chip_tbr">%1$.2f U/h · %2$d min</string>
-    <string name="boost_v2_basal_chip_minutes">%1$d min</string>
 
 </resources>

@@ -68,15 +68,6 @@ data class BoostUiState(
     // ── AID (loop) status indicator ──
     val aidStatusText: String = "AID ON",
     val aidStatus: AidStatus = AidStatus.ACTIVE,
-    /** Top-bar basal chip, rate line: TBR absolute rate or the profile basal. Null hides the chip. */
-    val basalRateDisplay: String? = null,
-    /** Top-bar basal chip, minutes-left line; only present with an active TBR. */
-    val basalMinutesDisplay: String? = null,
-    /** Full single-line form of the chip text, kept as the chip's accessibility label. */
-    val basalDisplay: String? = null,
-    /** Basal info dialog, opened from the chip. Null-safe: both must be present to show. */
-    val basalInfoTitle: String? = null,
-    val basalInfoText: String? = null,
 
     // ── Calc progress ──
     val calcProgressPct: Int = 100,

@@ -370,8 +370,6 @@
     <string name="boost_v2_details">打开 Boost 详情</string>
     <string name="boost_v2_leave_title">离开 Boost 页面？</string>
     <string name="boost_v2_leave_message">这将关闭 Boost 并返回标准概览页，AAPS 保持运行。</string>
-    <string name="boost_v2_basal_chip_tbr">%1$.2f U/h · %2$d 分钟</string>
-    <string name="boost_v2_basal_chip_minutes">%1$d 分钟</string>
     <string name="boost_v2_pump">泵</string>
     <string name="boost_v2_reading">读数</string>
     <string name="boost_v2_target">目标</string>

@@ -37,11 +37,8 @@ import app.aaps.core.keys.interfaces.IntPreferenceKey
 import app.aaps.core.keys.interfaces.Preferences
 import app.aaps.core.objects.extensions.convertedToAbsolute
 import app.aaps.core.objects.extensions.round
-import app.aaps.core.ui.CoreUiStrings
 import app.aaps.core.ui.compose.StatusLevel
 import app.aaps.core.ui.compose.pump.tickerFlow
-import app.aaps.core.ui.extensions.toStringFull
-import app.aaps.ui.UiStrings
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
@@ -305,42 +302,6 @@ class BoostV2ViewModel(
         val deviationSensRatio = bs.deviationSensRatio?.let { decimalFormatter.to2Decimal(it) } ?: "---"
         val sensNormalTarget = if (bs.sensNormalTarget > 0) profileUtil.fromMgdlToStringInUnits(bs.sensNormalTarget) else "---"
 
-        // ── Current basal chip: an active TBR shows its absolute rate + minutes left, else the profile basal ──
-        val activeProfile = profileFunction.getProfile()
-        val activeTb = persistenceLayer.getTemporaryBasalActiveAt(dateUtil.now())
-        val basalRateDisplay: String? = when {
-            activeTb != null && activeProfile != null ->
-                rh.gs(CoreUiStrings.pump_base_basal_rate, activeTb.convertedToAbsolute(dateUtil.now(), activeProfile))
-            activeProfile != null -> rh.gs(CoreUiStrings.pump_base_basal_rate, activeProfile.getBasal())
-            else -> null
-        }
-        val basalMinutesDisplay: String? =
-            if (activeTb != null && activeProfile != null) rh.gs(
-                UiStrings.boost_v2_basal_chip_minutes,
-                (activeTb.durationInMinutes - activeTb.getPassedDurationToTimeInMinutes(dateUtil.now()))
-                    .coerceAtLeast(0L).toInt()
-            ) else null
-        val basalDisplay: String? = when {
-            activeTb != null && activeProfile != null -> rh.gs(
-                UiStrings.boost_v2_basal_chip_tbr,
-                activeTb.convertedToAbsolute(dateUtil.now(), activeProfile),
-                (activeTb.durationInMinutes - activeTb.getPassedDurationToTimeInMinutes(dateUtil.now()))
-                    .coerceAtLeast(0L).toInt()
-            )
-            activeProfile != null -> rh.gs(CoreUiStrings.pump_base_basal_rate, activeProfile.getBasal())
-            else -> null
-        }
-        val basalInfoTitle: String? = when {
-            activeTb != null && activeProfile != null -> rh.gs(CoreUiStrings.temp_basal)
-            activeProfile != null -> rh.gs(CoreUiStrings.base_basal_rate_label)
-            else -> null
-        }
-        val basalInfoText: String? = when {
-            activeTb != null && activeProfile != null -> activeTb.toStringFull(activeProfile, dateUtil, rh)
-            activeProfile != null -> rh.gs(CoreUiStrings.pump_base_basal_rate, activeProfile.getBasal())
-            else -> null
-        }
-
         return BoostUiState(
             // Tier
             tier = bs.tier,
@@ -369,11 +330,6 @@ class BoostV2ViewModel(
             // AID
             aidStatusText = aidText,
             aidStatus = aidStatus,
-            basalRateDisplay = basalRateDisplay,
-            basalMinutesDisplay = basalMinutesDisplay,
-            basalDisplay = basalDisplay,
-            basalInfoTitle = basalInfoTitle,
-            basalInfoText = basalInfoText,
             // Calculation progress
             calcProgressPct = cache.calcProgressFlow.value,
             // IOB pill
