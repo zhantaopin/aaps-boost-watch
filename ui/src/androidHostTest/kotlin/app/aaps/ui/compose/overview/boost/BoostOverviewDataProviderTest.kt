@@ -166,4 +166,48 @@ internal class BoostOverviewDataProviderTest {
         assertThat(status.activityMode).isEqualTo(ActivityMode.BOOST_OFF)
         assertThat(status.activityDetail).isEqualTo("Outside boost time window")
     }
+
+    private fun nsBoost642(open: Boolean, debug: String, closedBy: String? = null) = buildJsonObject {
+        val gate = buildJsonObject {
+            put("open", open)
+            if (closedBy != null) put("closedBy", closedBy)
+            put("lieIn", false)
+            put("postRescue", false)
+        }
+        put("gate", gate)
+        put("debug", debug)
+        put("version", "6.4.2+feature/upstream-6.4.2.414ee8d964")
+    }
+
+    @Test
+    fun `a follower reads the closed gate from the structured boost record`() = runTest {
+        // 6.4.2 cleaned the reason into a summary without the activity tag and moved the state
+        // into the synced boost object: the gate carries why it is closed. The overview must read
+        // the structure, not only the reason text, or the entry waits for sync forever.
+        val nsRt = boostRt().apply { timestamp = now - 60_000L }
+        val nsBoost = nsBoost642(false, "prTrial=0,control,0.0; activity=OFF (Night window (clock)); accelMeal=0.2,0.3", "night_window")
+        val status = provider(lastRunAgeMs = 40 * 60_000L, rt = boostRt(), nsRt = nsRt, nsBoost = nsBoost).getBoostStatus()
+        assertThat(status.activityMode).isEqualTo(ActivityMode.BOOST_OFF)
+        assertThat(status.activityDetail).isEqualTo("Night window")
+    }
+
+    @Test
+    fun `a follower reads the activity tag from the structured debug string`() = runTest {
+        val nsRt = boostRt().apply { timestamp = now - 60_000L }
+        val nsBoost = nsBoost642(true, "prTrial=0,control,0.0; activity=INACTIVE (profile 130%); accelMeal=0.2,0.3")
+        val status = provider(lastRunAgeMs = 40 * 60_000L, rt = boostRt(), nsRt = nsRt, nsBoost = nsBoost).getBoostStatus()
+        assertThat(status.activityMode).isEqualTo(ActivityMode.INACTIVE)
+        assertThat(status.activityDetail).isEqualTo("INACTIVE - 130%")
+    }
+
+    @Test
+    fun `a record without a gate still falls back to the reason text`() = runTest {
+        val nsRt = boostRt().apply {
+            timestamp = now - 60_000L
+            reason = StringBuilder("COB: 0; activity=INACTIVE (profile 130%); ")
+        }
+        val status = provider(lastRunAgeMs = 40 * 60_000L, rt = boostRt(), nsRt = nsRt, nsBoost = record("COMMITTED")).getBoostStatus()
+        assertThat(status.activityMode).isEqualTo(ActivityMode.INACTIVE)
+        assertThat(status.activityDetail).isEqualTo("INACTIVE - 130%")
+    }
 }

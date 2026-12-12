@@ -19,6 +19,10 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlin.concurrent.Volatile
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 
 /**
  * Extracts Boost-specific algorithm data from the last APS run result.
@@ -95,11 +99,6 @@ class BoostOverviewDataProvider(
 
         val deltaAccl = rt?.deltaAcceleration ?: 0.0
 
-        // Parse activity/exercise mode from all text (e.g. "Inactive - 140% profile")
-        val activityResult = parseActivityFromText(allText)
-        val activityMode = activityResult.first
-        val activityDetail = activityResult.second
-
         val profilePct = rt?.boostProfileSwitch ?: 0
         // Parse profile % from scriptDebug header: "Boost V2 (...) | Profile: 140%"
         val profileFromDebug = PROFILE_HEADER_REGEX.find(debugText)
@@ -153,6 +152,13 @@ class BoostOverviewDataProvider(
         val boostRecord = if (request != null) request.boost?.let { BoostDelivered.record(it, deliveredU) }
         else processedDeviceStatusData.openAPSData.suggestedBoost?.takeIf { rt != null }
         val boostHeadline = if (boostRecord == null) "" else BoostDelivered.reason(reason, deliveredU).substringBefore(" || ").substringBefore(" | ")
+
+        // Parse activity/exercise mode: the structured boost record first — 6.4.2 moved the
+        // activity tag out of the reason into the synced boost object (gate + debug) — then the
+        // text sources (scriptDebug, reason) as before.
+        val activityResult = parseStructuredActivity(boostRecord) ?: parseActivityFromText(allText)
+        val activityMode = activityResult.first
+        val activityDetail = activityResult.second
 
         return BoostStatus(
             tier = tier, tierLabel = tierLabel, tierReason = reason,
@@ -230,24 +236,7 @@ class BoostOverviewDataProvider(
         // Case 1b: client fallback — the activity tag the engine appends to the reason
         // ("activity=INACTIVE (profile 130%)" / "activity=OFF (Outside boost time window)"). The
         // synced suggested RT carries the reason, but never the master's scriptDebug text.
-        val tagMatch = ACTIVITY_TAG_REGEX.find(text)
-        if (tagMatch != null) {
-            val stateName = tagMatch.groupValues[1].trim().uppercase().replace('_', ' ')
-            val rest = tagMatch.groupValues[2].trim()
-            val pct = PROFILE_PCT_REGEX.find(text)?.groupValues?.get(1) ?: ""
-            val mode = when (stateName) {
-                "OFF"                  -> ActivityMode.BOOST_OFF
-                "INACTIVE"             -> ActivityMode.INACTIVE
-                "ACTIVE"               -> ActivityMode.ACTIVE
-                "SLEEP IN", "SLEEP-IN" -> ActivityMode.SLEEP_IN
-                else                   -> ActivityMode.NORMAL
-            }
-            val detail = when (mode) {
-                ActivityMode.BOOST_OFF -> rest.ifEmpty { "Boost off" }
-                else                   -> if (pct.isNotEmpty()) "$stateName - $pct%" else stateName
-            }
-            return Pair(mode, detail)
-        }
+        parseActivityTag(text)?.let { return it }
 
         // Case 2: "BOOST INACTIVE: Sleep-in (...)"
         if (SLEEP_IN_REGEX.containsMatchIn(text)) {
@@ -269,6 +258,50 @@ class BoostOverviewDataProvider(
         // No activity tag and no inactive marker anywhere: the follower has nothing synced yet.
         // Show that, rather than a "Normal" that reads as the engine having decided something.
         return Pair(ActivityMode.NORMAL, rh.gs(UiStrings.boost_activity_awaiting_sync))
+    }
+
+    /** Case 1b body, shared with the structured boost record: "activity=STATE (rest)". */
+    private fun parseActivityTag(text: String): Pair<ActivityMode, String>? {
+        val tagMatch = ACTIVITY_TAG_REGEX.find(text) ?: return null
+        val stateName = tagMatch.groupValues[1].trim().uppercase().replace('_', ' ')
+        val rest = tagMatch.groupValues[2].trim()
+        val pct = PROFILE_PCT_REGEX.find(text)?.groupValues?.get(1) ?: ""
+        val mode = when (stateName) {
+            "OFF"                  -> ActivityMode.BOOST_OFF
+            "INACTIVE"             -> ActivityMode.INACTIVE
+            "ACTIVE"               -> ActivityMode.ACTIVE
+            "SLEEP IN", "SLEEP-IN" -> ActivityMode.SLEEP_IN
+            else                   -> ActivityMode.NORMAL
+        }
+        val detail = when (mode) {
+            ActivityMode.BOOST_OFF -> rest.ifEmpty { "Boost off" }
+            else                   -> if (pct.isNotEmpty()) "$stateName - $pct%" else stateName
+        }
+        return Pair(mode, detail)
+    }
+
+    /**
+     * Activity state from the structured boost record synced over NS (6.4.2+): `gate` carries the
+     * gate state, `debug` the activity tag that used to ride in the reason. 6.4.2 cleaned the
+     * reason into a summary without the tag, so a follower reading only text shows "awaiting sync"
+     * forever — this reads the structured fields first. Returns null when the record has no usable
+     * structure, so the text parsing still applies.
+     */
+    private fun parseStructuredActivity(record: JsonObject?): Pair<ActivityMode, String>? {
+        val gate = record?.get("gate") as? JsonObject ?: return null
+        val open = (gate["open"] as? JsonPrimitive)?.booleanOrNull ?: return null
+        if (!open) {
+            val closedBy = (gate["closedBy"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+            val detail = when {
+                closedBy.isEmpty()                                     -> "Boost off"
+                closedBy.contains("night")                             -> "Night window"
+                closedBy.contains("sleep") || closedBy.contains("lie") -> "Sleep-in"
+                closedBy.contains("outside")                           -> "Outside window"
+                else                                                   -> closedBy.replace('_', ' ')
+            }
+            return Pair(ActivityMode.BOOST_OFF, detail)
+        }
+        return parseActivityTag((record["debug"] as? JsonPrimitive)?.contentOrNull.orEmpty())
     }
 
     /** Parse TDD from Boost scriptDebug.
