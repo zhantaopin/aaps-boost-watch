@@ -6,6 +6,7 @@ import app.aaps.core.interfaces.aps.APSResult
 import app.aaps.core.interfaces.aps.GlucoseStatus
 import app.aaps.core.interfaces.configuration.Config
 import app.aaps.core.interfaces.logging.AAPSLogger
+import app.aaps.core.interfaces.nsclient.ProcessedDeviceStatusData
 import app.aaps.core.interfaces.notifications.NotificationManager
 import app.aaps.core.interfaces.plugin.PluginBaseWithPreferences
 import app.aaps.core.interfaces.plugin.PluginDescription
@@ -47,8 +48,8 @@ import dev.zacsweers.metro.IntKey as MetroIntKey
  *      so edits round-trip to the master and take effect on the next loop cycle.
  *   4. The BOOST badge and the Boost overview's panel tabs can open its plugin page — the same
  *      shared [OpenAPSComposeContent] the Android plugin wires — instead of the page silently
- *      not existing on iOS. On a follower the engine never runs, so the page shows its
- *      no-result placeholder until data arrives.
+ *      not existing on iOS. On a follower the engine never runs, so the page falls back to the
+ *      last NS-synced suggested RT (see suggestedProvider below) until the master's data arrives.
  *
  * Why the same IntKey (236)? Because PluginType.APS stores the active selection as an int key
  * (see ActivePluginSelectionType.Aps), and both platforms need the same number so the sync
@@ -80,6 +81,12 @@ class OpenAPSBoostV5PluginStub(
     // The shared OpenAPS plugin page, wired like the Android plugin does.
     private val rxBus: RxBus,
     private val dateUtil: DateUtil,
+    // NS-synced deviceStatus: same wiring as the Android plugin (androidMain
+    // OpenAPSBoostV5Plugin) — on a follower the engine never runs, so the page falls back
+    // to the last master-suggested RT synced through Nightscout instead of a permanent
+    // "暂无循环结果". NSClientV3Plugin/NSDeviceStatusHandler/ProcessedDeviceStatusDataImpl
+    // all live in commonMain, so this data is populated on iOS whenever NS sync is up.
+    private val processedDeviceStatusData: ProcessedDeviceStatusData,
 ) : PluginBaseWithPreferences(
     PluginDescription()
         .mainType(PluginType.APS)
@@ -88,7 +95,8 @@ class OpenAPSBoostV5PluginStub(
                 apsPlugin = plugin as APS,
                 rxBus = rxBus,
                 rh = rh,
-                dateUtil = dateUtil
+                dateUtil = dateUtil,
+                suggestedProvider = { processedDeviceStatusData.openAPSData.suggested }
             )
         }
         .icon(IcPluginOpenAPS)
