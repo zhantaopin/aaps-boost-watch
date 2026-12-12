@@ -430,6 +430,7 @@
     <!-- Boost V2 overview -->
     <string name="boost_overview_title">Boost overview</string>
     <string name="boost_v2_badge">BOOST</string>
+    <string name="boost_activity_awaiting_sync">Awaiting master sync</string>
     <string name="boost_v2_details">Open Boost details</string>
     <string name="boost_v2_pump">PUMP</string>
     <string name="boost_v2_reading">READING</string>

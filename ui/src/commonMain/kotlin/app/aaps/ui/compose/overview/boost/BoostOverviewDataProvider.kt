@@ -10,9 +10,11 @@ import app.aaps.core.interfaces.overview.ActivityMode
 import app.aaps.core.interfaces.overview.BoostTier
 import app.aaps.core.interfaces.overview.BoostV5Brake
 import app.aaps.core.interfaces.overview.BoostV5State
+import app.aaps.core.interfaces.resources.TextResolver
 import app.aaps.core.interfaces.stats.TddCalculator
 import app.aaps.core.interfaces.utils.DateUtil
 import app.aaps.core.objects.aps.BoostDelivered
+import app.aaps.ui.UiStrings
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -39,7 +41,8 @@ class BoostOverviewDataProvider(
     private val iobCobCalculator: IobCobCalculator,
     private val tddCalculator: TddCalculator,
     private val persistenceLayer: PersistenceLayer,
-    private val dateUtil: DateUtil
+    private val dateUtil: DateUtil,
+    private val rh: TextResolver
 ) {
 
     // Cache to avoid recalculating TDD and querying DB on every UI event
@@ -263,7 +266,9 @@ class BoostOverviewDataProvider(
             return Pair(ActivityMode.BOOST_OFF, reason)
         }
 
-        return Pair(ActivityMode.NORMAL, "Normal")
+        // No activity tag and no inactive marker anywhere: the follower has nothing synced yet.
+        // Show that, rather than a "Normal" that reads as the engine having decided something.
+        return Pair(ActivityMode.NORMAL, rh.gs(UiStrings.boost_activity_awaiting_sync))
     }
 
     /** Parse TDD from Boost scriptDebug.

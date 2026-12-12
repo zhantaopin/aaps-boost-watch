@@ -366,6 +366,7 @@
     <string name="insulin_lyumjev_pd_concentration">Lyumjev PD 曲线仅适用于 U100 和 U200 胰岛素</string>
     <string name="boost_overview_title">Boost 概览</string>
     <string name="boost_v2_badge">BOOST</string>
+    <string name="boost_activity_awaiting_sync">待主控同步</string>
     <string name="boost_v2_details">打开 Boost 详情</string>
     <string name="boost_v2_leave_title">离开 Boost 页面？</string>
     <string name="boost_v2_leave_message">这将关闭 Boost 并返回标准概览页，AAPS 保持运行。</string>

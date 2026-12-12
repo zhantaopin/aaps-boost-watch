@@ -10,8 +10,10 @@ import app.aaps.core.interfaces.nsclient.ProcessedDeviceStatusData
 import app.aaps.core.interfaces.overview.ActivityMode
 import app.aaps.core.interfaces.overview.BoostTier
 import app.aaps.core.interfaces.pump.PumpEnactResult
+import app.aaps.core.interfaces.resources.TextResolver
 import app.aaps.core.interfaces.stats.TddCalculator
 import app.aaps.core.interfaces.utils.DateUtil
+import app.aaps.core.keys.interfaces.TextRef
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
@@ -50,7 +52,12 @@ internal class BoostOverviewDataProviderTest {
         val ads = mock<AutosensDataStore>()
         val iobCobCalculator = mock<IobCobCalculator> { on { this.ads } doReturn ads }
         val dateUtil = mock<DateUtil> { on { now() } doReturn now }
-        return BoostOverviewDataProvider(loop, deviceStatus, iobCobCalculator, mock<TddCalculator>(), mock<PersistenceLayer>(), dateUtil)
+        val rh = object : TextResolver {
+            override fun gs(ref: TextRef): String = "Awaiting master sync"
+            override fun gs(ref: TextRef, vararg args: Any?): String = "Awaiting master sync"
+            override fun gsNotLocalised(ref: TextRef): String = "Awaiting master sync"
+        }
+        return BoostOverviewDataProvider(loop, deviceStatus, iobCobCalculator, mock<TddCalculator>(), mock<PersistenceLayer>(), dateUtil, rh)
     }
 
     private fun boostRt() = RT(
@@ -84,6 +91,13 @@ internal class BoostOverviewDataProviderTest {
         val nsRt = boostRt().apply { timestamp = now - 40 * 60_000L }
         val status = provider(lastRunAgeMs = 40 * 60_000L, rt = boostRt(), nsRt = nsRt).getBoostStatus()
         assertThat(status.tier).isEqualTo(BoostTier.INACTIVE)
+    }
+
+    @Test
+    fun `no activity tag anywhere falls back to the awaiting-sync placeholder`() = runTest {
+        val status = provider(lastRunAgeMs = 5 * 60_000L, rt = boostRt()).getBoostStatus()
+        assertThat(status.activityMode).isEqualTo(ActivityMode.NORMAL)
+        assertThat(status.activityDetail).isEqualTo("Awaiting master sync")
     }
 
     private fun record(state: String) = buildJsonObject { put("meal", buildJsonObject { put("state", state) }) }
