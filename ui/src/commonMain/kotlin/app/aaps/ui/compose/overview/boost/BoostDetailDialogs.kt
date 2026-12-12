@@ -1,14 +1,19 @@
 package app.aaps.ui.compose.overview.boost
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -16,6 +21,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.aaps.core.ui.CoreUiStrings
 import app.aaps.core.ui.compose.htmlToAnnotatedString
@@ -158,7 +164,7 @@ private fun StringBuilder.appendScriptDebug(debug: String) {
 }
 
 /**
- * Boost's long decision/debug dialogs need a bounded, scrolling body. A plain [AlertDialog] lets a
+ * Boost's long decision/debug dialogs need a bounded, scrolling body. A plain AlertDialog lets a
  * long message measure beyond the window and pushes its confirm button off-screen. The title and
  * OK stay fixed while only the text scrolls.
  */
@@ -168,41 +174,62 @@ fun BoostOkDialog(
     message: String,
     onDismiss: () -> Unit
 ) {
-    val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-    AlertDialog(
+    // A hand-rolled Dialog instead of AlertDialog: the M3 text slot caps the body well below any
+    // heightIn we apply (the whole dialog wraps to ~55% of a 368x448 window and clips the lower
+    // lines), so there is no way to give the body room inside AlertDialog. Here the Column is ours:
+    // title and OK stay fixed, the message scrolls, and the cap keeps everything on a watch-size
+    // window.
+    //
+    // The cap is measured in the APP window at the call site, NOT from LocalConfiguration /
+    // LocalWindowInfo inside the Dialog lambda: the dialog's own configuration re-derives from its
+    // wrap-content window, so capping from it feeds back (window shrinks -> cap shrinks -> window
+    // shrinks) and collapses to ~130dp on a 448dp-high screen, clipping the lower lines again.
+    // The whole Surface is bounded to 92% of the app content area, and the message takes the
+    // remaining height as a non-filling weight, so the OK button is always on-screen and only the
+    // message scrolls when the text needs more room than that.
+    val appWindowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    Dialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = title,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .semantics { heading() },
-                textAlign = TextAlign.Center
-            )
-        },
-        text = {
-            Text(
-                text = message.htmlToAnnotatedString(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    // Title, button and dialog padding together take roughly 160dp, and a plain
-                    // fraction cap still overflows the window on very small screens (368x448 watch
-                    // sizes): the M3 dialog clips instead of scrolling. Bound the body by both, so
-                    // the whole dialog always fits and only the text scrolls.
-                    .heightIn(
-                        max = (windowHeight - 160.dp).coerceAtMost(
-                            windowHeight * 0.5f
-                        ).coerceAtLeast(0.dp)
-                    )
-                    .verticalScroll(rememberScrollState()),
-                style = MaterialTheme.typography.bodyMedium
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(CoreUiStrings.ok))
+        properties = DialogProperties(
+            dismissOnBackPress = true,
+            dismissOnClickOutside = true,
+            usePlatformDefaultWidth = false
+        )
+    ) {
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = appWindowHeight * 0.92f)
+                .padding(horizontal = 24.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { heading() }
+                )
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    text = message.htmlToAnnotatedString(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Spacer(Modifier.height(8.dp))
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(CoreUiStrings.ok))
+                }
             }
-        },
-        properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true)
-    )
+        }
+    }
 }
