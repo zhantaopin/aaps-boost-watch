@@ -363,13 +363,11 @@ open class OpenAPSBoostPlugin @Inject constructor(
             v5Active && lastEngineMode != ENGINE_MODE_V6
 
         /**
-         * Whether the active TempTarget is the post-exercise recovery target Boost inserted, the only
-         * one the hypo-rebound auto-cancel may remove. The check used to be the ACTIVITY
-         * reason alone, which is also the reason AAPS gives a target set from its activity button, so
-         * a high target set to sit out a rescue rebound was cancelled within one cycle and Boost
-         * re-engaged: in the field it then gave a 2.175 U V6 shot at 192 mg/dL forty minutes after a
-         * low of 44. Matching the start time Boost recorded at insert means a user's target is never
-         * touched.
+         * Whether the active TempTarget is the post-exercise recovery target Boost inserted. Only that
+         * target keeps Boost on. The ACTIVITY reason alone is not enough, because AAPS gives the same
+         * reason to a target set from its activity button, and a high target the user sets must still
+         * switch Boost off. Matching the start time Boost recorded at insert means a user's target is
+         * never treated as Boost's.
          */
         internal fun isBoostRecoveryTt(activeTtStartMs: Long?, activeTtReason: TT.Reason?, boostRecoveryTtStartMs: Long?): Boolean =
             activeTtStartMs != null && boostRecoveryTtStartMs != null &&
@@ -817,9 +815,9 @@ open class OpenAPSBoostPlugin @Inject constructor(
     @Volatile private var wasExerciseActive: Boolean = false
     @Volatile private var exerciseStartTime: Long = 0L
     @Volatile private var lastExerciseStateAtTransition: String = "ACTIVE"
-    // Start time of the recovery TempTarget Boost itself inserted, so the hypo-rebound auto-cancel
-    // can tell it apart from one the user set. Null after a restart, which leaves Boost's own target
-    // to expire on its own (the safe direction).
+    // Start time of the recovery TempTarget Boost itself inserted, to tell it apart from one the user
+    // set. Null after a restart, so Boost's own target then switches Boost off until it ends (the
+    // safe direction).
     @Volatile private var boostRecoveryTtStartMs: Long? = null
     @Volatile private var activeRecoveryScale: Double = 0.5
     @Volatile private var activeRecoveryTargetOffset: Double = 0.0
@@ -1217,16 +1215,17 @@ open class OpenAPSBoostPlugin @Inject constructor(
         // SC row's trailing windows in ADDITIVELY (max): can only ADD activity detection, never
         // remove protection. NOTE: this is a dosing-behaviour change (exercise state → activity
         // target/gating) — backtest before relying on it beyond on-device validation.
-        run {
-            val recentSc = try {
-                persistenceLayer.getStepsCountFromTimeToTime(dateUtil.now() - 15 * 60_000L, dateUtil.now())
-            } catch (t: Throwable) { emptyList() }
-            recentSc.maxByOrNull { it.timestamp }?.let { sc ->
-                recentSteps5Min = maxOf(recentSteps5Min, sc.steps5min)
-                recentSteps15Min = maxOf(recentSteps15Min, sc.steps15min)
-                recentSteps30Min = maxOf(recentSteps30Min, sc.steps30min)
-                recentSteps60Min = maxOf(recentSteps60Min, sc.steps60min)
-            }
+        // Phone counts before the blend: the lie-in clearance judges each source by its own end time.
+        val phoneSteps15Min = recentSteps15Min
+        val phoneSteps60Min = recentSteps60Min
+        val watchRow = try {
+            persistenceLayer.getStepsCountFromTimeToTime(dateUtil.now() - 15 * 60_000L, dateUtil.now())
+        } catch (t: Throwable) { emptyList() }.maxByOrNull { it.timestamp }
+        watchRow?.let { sc ->
+            recentSteps5Min = maxOf(recentSteps5Min, sc.steps5min)
+            recentSteps15Min = maxOf(recentSteps15Min, sc.steps15min)
+            recentSteps30Min = maxOf(recentSteps30Min, sc.steps30min)
+            recentSteps60Min = maxOf(recentSteps60Min, sc.steps60min)
         }
 
         debug.append("\nSteps: 5m=$recentSteps5Min 15m=$recentSteps15Min 30m=$recentSteps30Min 60m=$recentSteps60Min")
@@ -1257,8 +1256,17 @@ open class OpenAPSBoostPlugin @Inject constructor(
         // Anchored to the same morning end as the detector's lie-in: the configured end, or the learned
         // wake when later (up to the band). Anchoring to the configured end ended this check while the
         // detector's own lie-in ran on, so the two disagreed for up to 90 min.
+        // It starts at the configured end (6.4.1). Starting at the learned end left the configured end to the
+        // learned end unprotected whenever the detector was falsely AWAKE, with Boost on at zero steps.
         val lieInEndOfNightMs = sleepEvalCached?.inputs?.nightEndMin?.let { m -> midnight + m * 60_000L } ?: nightEndMs
-        val sleepInActive = StepFeed.sleepInActive(stepsAvailable, now, lieInEndOfNightMs, sleepInMillis, recentSteps60Min, sleepInSteps)
+        val lieIn = StepFeed.lieIn(
+            stepsAvailable, now, nightEndMs, lieInEndOfNightMs, sleepInMillis, recentSteps60Min, sleepInSteps,
+            listOf(StepFeed.StepCount(now, phoneSteps15Min, phoneSteps60Min)) +
+                listOfNotNull(watchRow?.let { StepFeed.StepCount(it.timestamp, it.steps15min, it.steps60min) }),
+            lastGenuineWakeMs
+        )
+        lastGenuineWakeMs = lieIn.lastWakeMs
+        val sleepInActive = lieIn.active
         val autoBySleepActive = preferences.get(BooleanKey.ApsBoostNightModeAutoBySleep)
         val nightModeEnabled = preferences.getBoostDosing(BooleanKey.ApsBoostNightModeEnabled)
         // Sleep as the INACTIVE branch must see it. SLEEPING is confirmed sleep; PRE_SLEEP is the
@@ -1276,9 +1284,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
             debug.append("\nInactivity SUPPRESSED by sleep (60m steps $recentSteps60Min < $inactivitySteps; " +
                 "nightWindow=$inNightWindow sleepIn=$sleepInActive detector=${sleepStateCached.state}) → profile held at 100%")
         }
-        // A genuine wake (steps or HR + steps) since the start of this morning's wake grace window.
-        val genuineWakeThisMorning = lastGenuineWakeMs >= lieInEndOfNightMs - SleepStateDetector.SLEEP_SCHEDULE_TOLERANCE_MIN * 60_000L
-        if (boostActive && StepFeed.lieInFailsafeEngages(sleepInActive, nightModeEnabled, autoBySleepActive, detectorSleeping, genuineWakeThisMorning)) {
+        if (boostActive && StepFeed.lieInFailsafeEngages(sleepInActive, nightModeEnabled, autoBySleepActive, detectorSleeping, lieIn.genuineWake)) {
             boostActive = false
             closedBy = "lie_in"
             disableReason = "Sleep-in failsafe (60m steps $recentSteps60Min < threshold $sleepInSteps, within ${sleepInHours}h of night end; auto-by-sleep=$autoBySleepActive detector=${sleepStateCached.state})"
@@ -1529,7 +1535,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
         // ---- Boost-specific calculations ----
 
         // 1. Activity detection & boost time window
-        var recoveryTtActive =
+        val recoveryTtActive =
             boostRecoveryTtActive(
                 recoveryEnabled = postExerciseRecoveryEnabled,
                 nowMs = now,
@@ -1538,9 +1544,6 @@ open class OpenAPSBoostPlugin @Inject constructor(
                 activeTtReason = activeTt?.reason,
                 boostRecoveryTtStartMs = boostRecoveryTtStartMs,
             )
-        // Held for the cycle: if the rebound cancel below removes the target, this cycle's SMB keeps
-        // the recovery cap, since Boost was kept on for it.
-        val recoveryCapThisCycle = recoveryTtActive
         val activityResult =
             calculateBoostActivity(
                 now,
@@ -1690,39 +1693,6 @@ open class OpenAPSBoostPlugin @Inject constructor(
             val improvement = delta2 - delta1
             if (delta2 < 0 && improvement > 0) Math.abs(delta2) * improvement else null
         }.maxOrNull()?.toDouble() ?: 0.0
-
-        // 6b. Auto-cancel recovery TempTarget during hypo rescue rebound
-        // When a hypo has occurred (recentLowBG < 100) and BG is now rising above it,
-        // a post-exercise recovery TempTarget is counterproductive. Boost stays on under its own
-        // recovery target (2026-11-24), but at the recovery cap and toward the higher target.
-        // Cancel the recovery TT and the window, so the next cycle doses at full size toward the
-        // profile target. This cycle keeps the cap (recoveryCapThisCycle).
-        if (recentLowBG < 100.0 && glucoseStatus.glucose > recentLowBG + 20) {
-            val activeTt = persistenceLayer.getTemporaryTargetActiveAt(now)
-            if (isBoostRecoveryTt(activeTt?.timestamp, activeTt?.reason, boostRecoveryTtStartMs)) {
-                aapsLogger.debug(LTag.APS, "Boost: cancelling recovery TempTarget — hypo rebound detected (recentLow=${recentLowBG.toInt()}, BG now ${glucoseStatus.glucose.toInt()})")
-                try {
-                    persistenceLayer.cancelCurrentTemporaryTargetIfAny(
-                        timestamp = now,
-                        action = Action.TT_REMOVED,
-                        source = Sources.Aaps,
-                        note = "Auto-cancelled: hypo rebound (low ${recentLowBG.toInt()} mg/dL)",
-                        listValues = listOf(ValueWithUnit.TETTReason(TT.Reason.ACTIVITY))
-                    )
-                } catch (e: Exception) {
-                    aapsLogger.error(LTag.APS, "Boost: failed to cancel recovery TempTarget", e)
-                }
-                // Also clear the recovery window so SMB reduction doesn't persist
-                recoveryWindowEnd = 0L
-                boostRecoveryTtStartMs = null
-                recoveryTtActive = false
-                // Reset targets back to profile values
-                isTempTarget = false
-                minBg = hardLimits.verifyHardLimits(Round.roundTo(profile.getTargetLowMgdl(), 0.1), InterfacesStrings.profile_low_target, BOOST_LIMIT_MIN_BG)
-                maxBg = hardLimits.verifyHardLimits(Round.roundTo(profile.getTargetHighMgdl(), 0.1), InterfacesStrings.profile_high_target, BOOST_LIMIT_MAX_BG)
-                targetBg = hardLimits.verifyHardLimits(profile.getTargetMgdl(), CoreUiStrings.temp_target_value, BOOST_LIMIT_TARGET_BG)
-            }
-        }
 
         // 7. Step counts
         val recentSteps5Min = StepService.getRecentStepCount5Min()
@@ -2017,7 +1987,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
             it.reason.append(
                 "prTrial=${if (preferences.getBoostDosing(BooleanKey.ApsBoostPostRescueTightRampTrial)) 1 else 0}," +
                     "${if (tightRampCap != null) "tight" else "control"},${tightRampCap ?: 0.0}; ")
-            if (recoveryCapThisCycle) {
+            if (recoveryTtActive) {
                 it.reason.append("recTT=1; ")
             }
             // Activity tag for NS consumers: a follower never sees this phone's scriptDebug text,
@@ -2346,13 +2316,13 @@ open class OpenAPSBoostPlugin @Inject constructor(
             }
             // Boost's own recovery target: every SMB held to the Boost bolus cap times the recovery scale.
             val recoveryCapU = Round.floorTo(boostBolus * activeRecoveryScale, oapsProfile.bolus_increment)
-            val recoveryCapped = recoveryTtSmbCap(it.units, recoveryCapThisCycle, recoveryCapU)
+            val recoveryCapped = recoveryTtSmbCap(it.units, recoveryTtActive, recoveryCapU)
             if (recoveryCapped != it.units) {
                 boostTrace.limit("recovery_tt", recoveryCapU)
                 it.reason.append("recTTcap=${Round.roundTo(it.units ?: 0.0, 0.001)}>${Round.roundTo(recoveryCapped ?: 0.0, 0.001)}; ")
                 it.units = recoveryCapped
             }
-            val recoveryRate = recoveryTtRateCap(it.rate, recoveryCapThisCycle, oapsProfile.current_basal, activeRecoveryScale)
+            val recoveryRate = recoveryTtRateCap(it.rate, recoveryTtActive, oapsProfile.current_basal, activeRecoveryScale)
             if (recoveryRate != it.rate) {
                 if ((it.units ?: 0.0) <= 0.0) boostTrace.limit("recovery_tt")
                 it.reason.append("recTTrate=${Round.roundTo(it.rate ?: 0.0, 0.01)}>${Round.roundTo(recoveryRate ?: 0.0, 0.01)}; ")
@@ -2875,7 +2845,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
             // learning can move them — preventing the self-reinforcing earlier-every-night
             // collapse seen when the hard-exit fed its own learned wake. No/insufficient data
             // → effective == configured.
-            // 30-min window for HR — sufficient for both 5-min and 15-min avgs and sleep eval.
+            // 30-min window for HR: enough for the 5-min and 15-min averages and sleep eval.
             val hrReadingsForSleep = persistenceLayer.getHeartRatesFromTime(now - 30 * 60_000L)
             val hrFeed = hrFeedPresent(now, hrReadingsForSleep)
             val effectiveNightStartMin = effectiveNightStartMin(agg.sleepStartMinAvg, configuredNightStartMin, LEARNED_WINDOW_BAND_MIN, hrFeed)
@@ -3172,9 +3142,9 @@ open class OpenAPSBoostPlugin @Inject constructor(
 
         // ── 2. Shared Boost engine controls (live under V5 too) ─────
         // maxIOB clamps V5's dose; allow-with-high-TT shapes sens/insulinReq
-        // which V5 inherits as baseInsulinReq. The V1 SMB-SIZING controls (bolus cap, scale,
-        // percent-scale, insulinReq%, boost time window) are NOT here — V5 replaces V1's SMB, so
-        // they're inert under V5; they live in V1's screen only. EXCEPTION: the cumulative-60min
+        // which V5 inherits as baseInsulinReq. The base SMB sizing controls (insulinReq%, bolus cap,
+        // scale) are NOT here: the V6 screen lists them in its own sub-screen. Percent scale and the
+        // retired Boost time window are on no screen. EXCEPTION: the cumulative-60min
         // SMB cap ALSO bounds V5/V6 (re-checked at the V6 override), so it lives in the shared
         // Safety category below — see §6.
         if (includeEngineEssentials) add(DoubleKey.ApsBoostMaxIob)

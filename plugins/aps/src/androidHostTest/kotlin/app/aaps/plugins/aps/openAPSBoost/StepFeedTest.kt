@@ -75,7 +75,7 @@ class StepFeedTest {
     private val sleepInMs = 2 * 3_600_000L
 
     @Test fun `NONE feed - sleep-in gate never engages`() {
-        assertThat(StepFeed.sleepInActive(stepsAvailable = false, nowMs = nightEnd + 60_000L, nightEndMs = nightEnd, sleepInMs = sleepInMs, recentSteps60Min = 0, sleepInSteps = 75)).isFalse()
+        assertThat(StepFeed.sleepInActive(stepsAvailable = false, nowMs = nightEnd + 60_000L, windowStartMs = nightEnd, windowMs = sleepInMs, recentSteps60Min = 0, sleepInSteps = 75)).isFalse()
     }
 
     @Test fun `LIVE feed - sleep-in fires inside the window below threshold, as today`() {
@@ -202,5 +202,75 @@ class StepFeedTest {
         // Without a genuine wake (boundary or resume-burst AWAKE) it still engages.
         assertThat(StepFeed.lieInFailsafeEngages(sleepInActive = true, nightModeEnabled = true, autoBySleepActive = true,
             detectorSleeping = false, genuineWakeThisMorning = false)).isTrue()
+    }
+
+    @Test fun `the lie-in window starts at the configured night end and ends after the learned one`() {
+        val h = 3_600_000L
+        // Configured 07:00, learned wake 08:58 held to 08:30 by the band, 4 h lie-in.
+        val w = StepFeed.lieInWindow(configuredEndMs = 7 * h, learnedEndMs = 8 * h + h / 2, sleepInMs = 4 * h)
+        assertThat(w.first).isEqualTo(7 * h)
+        assertThat(w.last + 1).isEqualTo(12 * h + h / 2)
+        // 07:00 to 08:30 is covered: before 6.4.1 it was not, and Boost ran with no steps there.
+        val len = w.last + 1 - w.first
+        for (m in listOf(0L, 45L, 89L))
+            assertThat(StepFeed.sleepInActive(true, 7 * h + m * 60_000L, w.first, len, recentSteps60Min = 0, sleepInSteps = 30)).isTrue()
+        assertThat(StepFeed.sleepInActive(true, 7 * h - 60_000L, w.first, len, 0, 30)).isFalse()
+        // With no learned shift the window is the configured one, as before.
+        assertThat(StepFeed.lieInWindow(7 * h, 7 * h, 4 * h)).isEqualTo(7 * h until 11 * h)
+        // Lie-in hours of 0 turn the failsafe off, also between the configured and the learned end.
+        assertThat(StepFeed.lieInWindow(7 * h, 8 * h + h / 2, 0L).isEmpty()).isTrue()
+    }
+
+    @Test fun `a lie-in morning end to end`() {
+        // The field log of December 2026: night end 07:00, learned 08:30, 4 h lie-in, threshold 30. Phone
+        // steps per 5 min: 69, 7, 48, 14 counted from 10:33, then none. Detector falsely AWAKE, auto-by-sleep on.
+        val min = 60_000L
+        val bins = mapOf(633 to 69, 638 to 7, 643 to 48, 648 to 14)   // minute of day the 5 min ends -> steps
+        fun steps(nowMin: Int, span: Int) = bins.filterKeys { it in (nowMin - span + 1)..nowMin }.values.sum()
+        var lastWake = 0L
+        val boostOff = mutableMapOf<Int, Boolean>()
+        for (m in (6 * 60 + 53)..(12 * 60 + 38) step 5) {
+            val now = m * min
+            val r = StepFeed.lieIn(
+                stepsAvailable = true, nowMs = now, configuredEndMs = 7 * 60 * min, learnedEndMs = 8 * 60 * min + 30 * min,
+                sleepInMs = 4 * 60 * min, recentSteps60Min = steps(m, 60), sleepInSteps = 30,
+                counts = listOf(StepFeed.StepCount(now, steps(m, 15), steps(m, 60))), lastWakeMs = lastWake
+            )
+            lastWake = r.lastWakeMs
+            boostOff[m] = StepFeed.lieInFailsafeEngages(r.active, nightModeEnabled = true, autoBySleepActive = true,
+                detectorSleeping = false, genuineWakeThisMorning = r.genuineWake)
+        }
+        assertThat(boostOff[6 * 60 + 58]).isFalse()                    // the clock night window covers this
+        assertThat(boostOff[7 * 60 + 3]).isTrue()                      // 6.4.0 left Boost on until 08:30
+        assertThat(boostOff[8 * 60 + 28]).isTrue()
+        assertThat(boostOff[10 * 60 + 28]).isTrue()
+        assertThat(boostOff[10 * 60 + 33]).isFalse()                   // 69 steps clear it
+        assertThat(boostOff[11 * 60 + 43]).isFalse()                   // 60-min steps 14: 6.4.0 switched Boost off again here
+        assertThat(boostOff.filterKeys { it >= 10 * 60 + 33 }.values.none { it }).isTrue()
+    }
+
+    @Test fun `only steps taken inside the lie-in window clear it`() {
+        val min = 60_000L
+        val end = 7 * 60 * min
+        val win = 4 * 60 * min
+        fun at(m: Long) = end + m * min
+        fun cleared(nowMin: Long, vararg counts: StepFeed.StepCount, available: Boolean = true) =
+            StepFeed.lieInClearedBySteps(available, at(nowMin), end, win, sleepInSteps = 30, counts = counts.toList())
+        fun phone(nowMin: Long, s15: Int, s60: Int) = StepFeed.StepCount(at(nowMin), s15, s60)
+        // Up at 06:00 for 300 steps, asleep again by night end: the counts still hold those steps.
+        assertThat(cleared(0, phone(0, 0, 300))).isFalse()
+        assertThat(cleared(59, phone(59, 0, 300))).isFalse()
+        // Up at 07:00, 300 steps by 07:14, then breakfast: the 15-min count at 07:15 is all in the window.
+        assertThat(cleared(15, phone(15, 300, 300))).isTrue()
+        assertThat(cleared(14, phone(14, 300, 300))).isFalse()
+        // Slow steps over the first hour: the 60-min count clears at 08:00.
+        assertThat(cleared(60, phone(60, 10, 30))).isTrue()
+        assertThat(cleared(60, phone(60, 10, 29))).isFalse()
+        // A watch row is judged by its own time, not the cycle's: a 07:10 row read at 07:20 still reaches before 07:00.
+        assertThat(cleared(20, phone(20, 0, 0), StepFeed.StepCount(at(10), 300, 300))).isFalse()
+        assertThat(cleared(20, phone(20, 0, 0), StepFeed.StepCount(at(15), 300, 300))).isTrue()
+        assertThat(cleared(120, phone(120, 300, 300), available = false)).isFalse()
+        assertThat(cleared(-1, phone(-1, 300, 300))).isFalse()       // the core night
+        assertThat(cleared(240, phone(240, 300, 300))).isFalse()     // the lie-in is over anyway
     }
 }
