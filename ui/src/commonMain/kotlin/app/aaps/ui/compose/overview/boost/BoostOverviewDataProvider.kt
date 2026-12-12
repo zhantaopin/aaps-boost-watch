@@ -224,6 +224,28 @@ class BoostOverviewDataProvider(
             return Pair(mode, detail)
         }
 
+        // Case 1b: client fallback — the activity tag the engine appends to the reason
+        // ("activity=INACTIVE (profile 130%)" / "activity=OFF (Outside boost time window)"). The
+        // synced suggested RT carries the reason, but never the master's scriptDebug text.
+        val tagMatch = ACTIVITY_TAG_REGEX.find(text)
+        if (tagMatch != null) {
+            val stateName = tagMatch.groupValues[1].trim().uppercase().replace('_', ' ')
+            val rest = tagMatch.groupValues[2].trim()
+            val pct = PROFILE_PCT_REGEX.find(text)?.groupValues?.get(1) ?: ""
+            val mode = when (stateName) {
+                "OFF"                  -> ActivityMode.BOOST_OFF
+                "INACTIVE"             -> ActivityMode.INACTIVE
+                "ACTIVE"               -> ActivityMode.ACTIVE
+                "SLEEP IN", "SLEEP-IN" -> ActivityMode.SLEEP_IN
+                else                   -> ActivityMode.NORMAL
+            }
+            val detail = when (mode) {
+                ActivityMode.BOOST_OFF -> rest.ifEmpty { "Boost off" }
+                else                   -> if (pct.isNotEmpty()) "$stateName - $pct%" else stateName
+            }
+            return Pair(mode, detail)
+        }
+
         // Case 2: "BOOST INACTIVE: Sleep-in (...)"
         if (SLEEP_IN_REGEX.containsMatchIn(text)) {
             return Pair(ActivityMode.SLEEP_IN, "Sleep-in")
@@ -313,6 +335,7 @@ class BoostOverviewDataProvider(
         // Pre-compiled regexes (avoid recompilation on every getBoostStatus() call)
         private val TIER_REGEX = Regex("""tier\s+(\d+)\s*[-:]\s*(.+)""", RegexOption.IGNORE_CASE)
         private val BOOST_ACTIVE_REGEX = Regex("""BOOST\s+ACTIVE\s*\((\w[\w\s-]*)\)""", RegexOption.IGNORE_CASE)
+        private val ACTIVITY_TAG_REGEX = Regex("""activity=(\S+)\s*\(([^)]*)\)""", RegexOption.IGNORE_CASE)
         private val PROFILE_PCT_REGEX = Regex("""(?:→\s*)?profile\s+(\d+)%""", RegexOption.IGNORE_CASE)
         private val SLEEP_IN_REGEX = Regex("""BOOST\s+INACTIVE\s*:\s*Sleep-?in""", RegexOption.IGNORE_CASE)
         private val OUTSIDE_WINDOW_REGEX = Regex("""BOOST\s+INACTIVE\s*:\s*Outside\s+boost\s+time\s+window""", RegexOption.IGNORE_CASE)

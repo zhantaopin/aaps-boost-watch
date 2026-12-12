@@ -308,6 +308,18 @@ class BoostV2ViewModel(
         // ── Current basal chip: an active TBR shows its absolute rate + minutes left, else the profile basal ──
         val activeProfile = profileFunction.getProfile()
         val activeTb = persistenceLayer.getTemporaryBasalActiveAt(dateUtil.now())
+        val basalRateDisplay: String? = when {
+            activeTb != null && activeProfile != null ->
+                rh.gs(CoreUiStrings.pump_base_basal_rate, activeTb.convertedToAbsolute(dateUtil.now(), activeProfile))
+            activeProfile != null -> rh.gs(CoreUiStrings.pump_base_basal_rate, activeProfile.getBasal())
+            else -> null
+        }
+        val basalMinutesDisplay: String? =
+            if (activeTb != null && activeProfile != null) rh.gs(
+                UiStrings.boost_v2_basal_chip_minutes,
+                (activeTb.durationInMinutes - activeTb.getPassedDurationToTimeInMinutes(dateUtil.now()))
+                    .coerceAtLeast(0L).toInt()
+            ) else null
         val basalDisplay: String? = when {
             activeTb != null && activeProfile != null -> rh.gs(
                 UiStrings.boost_v2_basal_chip_tbr,
@@ -357,6 +369,8 @@ class BoostV2ViewModel(
             // AID
             aidStatusText = aidText,
             aidStatus = aidStatus,
+            basalRateDisplay = basalRateDisplay,
+            basalMinutesDisplay = basalMinutesDisplay,
             basalDisplay = basalDisplay,
             basalInfoTitle = basalInfoTitle,
             basalInfoText = basalInfoText,

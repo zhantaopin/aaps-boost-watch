@@ -60,6 +60,8 @@ class OpenAPSViewModel(
     private val rxBus: RxBus,
     private val rh: TextResolver,
     private val dateUtil: DateUtil,
+    /** Client fallback: the last suggested RT synced via the NS deviceStatus, null when unavailable. */
+    private val suggestedProvider: (() -> RT?)? = null,
     private val scope: CoroutineScope
 ) {
 
@@ -89,9 +91,7 @@ class OpenAPSViewModel(
     private suspend fun updateState() {
         val lastAPSResult = apsPlugin.lastAPSResult
         if (lastAPSResult == null) {
-            _uiState.value = OpenAPSUiState(
-                statusMessage = rh.gs(CoreUiStrings.not_available_full)
-            )
+            showSuggestedFallback()
             return
         }
 
@@ -248,6 +248,54 @@ class OpenAPSViewModel(
     private fun resetState(text: String) {
         _uiState.value = OpenAPSUiState(
             statusMessage = text,
+            isRefreshing = false
+        )
+    }
+
+    /**
+     * Client (NSClient) fallback for [APS.lastAPSResult] being null: the APS engine does not run on
+     * a client, so without this the page would show "Not available" forever. The last suggested RT
+     * synced through the NS deviceStatus still carries the decision — reason, temp, eventualBG and
+     * the autoconfig breadcrumbs — so the result sections are built from it, mirroring the master
+     * path above.
+     */
+    private fun showSuggestedFallback() {
+        val suggested = suggestedProvider?.invoke()
+        if (suggested == null) {
+            _uiState.value = OpenAPSUiState(statusMessage = rh.gs(ApsStrings.openapsma_no_loop_result))
+            return
+        }
+        val reasonStr = suggested.reason.toString()
+        val sections = buildList {
+            add(OpenAPSSection(title = CoreUiStrings.result, isGroupHeader = true))
+
+            // Auto config breadcrumbs ride in the reason text, as on the master
+            val autoConfigRows = autoConfigRows(reasonStr)
+            if (autoConfigRows.isNotEmpty()) {
+                add(
+                    OpenAPSSection(
+                        title = ApsStrings.openapsma_autoconfig_label,
+                        rows = autoConfigRows,
+                        collapsedByDefault = true
+                    )
+                )
+            }
+
+            add(OpenAPSSection(title = CoreUiStrings.result, rows = suggested.toRows(), collapsedByDefault = true))
+
+            // Request (algorithm decision) — the reason lines, as the master's resultAsString()
+            if (reasonStr.isNotEmpty()) {
+                add(
+                    OpenAPSSection(
+                        title = ApsStrings.openapsma_request_label,
+                        rows = reasonStr.lines().filter { it.isNotBlank() }.map { KeyValueRow("", it) }
+                    )
+                )
+            }
+        }
+        _uiState.value = OpenAPSUiState(
+            lastRun = suggested.timestamp?.let { dateUtil.dateAndTimeString(it) } ?: "",
+            sections = sections,
             isRefreshing = false
         )
     }

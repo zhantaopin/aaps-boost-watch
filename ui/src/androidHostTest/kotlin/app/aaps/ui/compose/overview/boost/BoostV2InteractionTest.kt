@@ -2,7 +2,7 @@ package app.aaps.ui.compose.overview.boost
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.aaps.core.interfaces.resources.TextRefIdRegistry
@@ -55,20 +55,19 @@ class BoostV2InteractionTest {
     }
 
     @Test
-    fun backButtonCallsTheSameLeaveRequestAsSystemBack() {
-        var backClicks = 0
+    fun topBarHasNoBackArrowTheLeaveFlowIsSystemBackAndTheDrawer() {
         compose.setAapsContent(fixture) {
             BoostV2Screen(
                 uiState = BoostUiState(),
                 pumpStatus = "",
                 actions = BoostActionsState(),
-                onBack = { backClicks++ }
+                onBack = {}
             )
         }
 
-        compose.onNodeWithContentDescription("Back").performClick()
-
-        assertThat(backClicks).isEqualTo(1)
+        // The top bar carries no back arrow anymore: leaving is the system back gesture/key (host
+        // leave-confirmation) or the drawer menu. The screen must not offer an arrow to tap.
+        assertThat(compose.onAllNodesWithContentDescription("Back").fetchSemanticsNodes()).isEmpty()
     }
 
     @Test

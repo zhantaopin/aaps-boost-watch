@@ -28,6 +28,7 @@ import app.aaps.core.interfaces.db.PersistenceLayer
 import app.aaps.core.interfaces.notifications.NotificationId
 import app.aaps.core.interfaces.notifications.NotificationLevel
 import app.aaps.core.interfaces.notifications.NotificationManager
+import app.aaps.core.interfaces.nsclient.ProcessedDeviceStatusData
 import app.aaps.core.interfaces.rx.bus.RxBus
 import app.aaps.core.interfaces.stats.TddCalculator
 import app.aaps.core.interfaces.sync.NsClient
@@ -145,6 +146,9 @@ open class OpenAPSBoostV5Plugin @Inject constructor(
     // @Singleton — same instance the V1 engine scored this cycle; its cached feature vector powers
     // the projected-IOB re-score for Phase-3 postActionRiskCheck.
     private val boostRiskModel: BoostRiskModel,
+    // NS-synced deviceStatus: on a client this is where the master's last suggested RT arrives,
+    // shown by the APS plugin page as the fallback when lastAPSResult is null.
+    private val processedDeviceStatusData: ProcessedDeviceStatusData,
 ) : PluginBaseWithPreferences(
     PluginDescription()
         .mainType(PluginType.APS)
@@ -153,7 +157,10 @@ open class OpenAPSBoostV5Plugin @Inject constructor(
                 apsPlugin = plugin as APS,
                 rxBus = rxBus,
                 rh = rh,
-                dateUtil = dateUtil
+                dateUtil = dateUtil,
+                // On a client the engine never runs, so lastAPSResult stays null; the page falls back
+                // to the last NS-synced suggested RT instead of a permanent "Not available".
+                suggestedProvider = { processedDeviceStatusData.openAPSData.suggested }
             )
         }
         .icon(IcPluginOpenAPS)

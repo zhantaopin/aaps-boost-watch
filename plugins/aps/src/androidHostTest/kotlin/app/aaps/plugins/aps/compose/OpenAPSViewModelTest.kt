@@ -6,6 +6,7 @@ import app.aaps.core.interfaces.aps.OapsProfileBoost
 import app.aaps.core.interfaces.aps.RT
 import app.aaps.core.interfaces.rx.bus.RxBus
 import app.aaps.core.interfaces.utils.DateUtil
+import app.aaps.core.ui.CoreUiStrings
 import app.aaps.plugins.aps.ApsStrings
 import app.aaps.plugins.aps.events.EventOpenAPSUpdateGui
 import app.aaps.plugins.aps.events.EventResetOpenAPSGui
@@ -48,17 +49,47 @@ internal class OpenAPSViewModelTest {
     // non-null-param NPE inside the Unconfined init coroutine. The standalone scope has no leaked-coroutine
     // check, so it escaped this test and tripped "UncaughtExceptionsBeforeTest" in whatever runTest ran next
     // in the same fork. Real text cannot be null, so that whole hazard is gone.
-    private fun viewModel() =
-        OpenAPSViewModel(apsPlugin, rxBus, generatedTextResolver(), dateUtil, CoroutineScope(Dispatchers.Unconfined))
+    private fun viewModel(suggestedProvider: (() -> RT?)? = null) =
+        OpenAPSViewModel(apsPlugin, rxBus, generatedTextResolver(), dateUtil, suggestedProvider, CoroutineScope(Dispatchers.Unconfined))
 
     @Test
-    fun uiState_showsNotAvailable_whenNoApsResult() {
+    fun uiState_showsNoLoopResult_whenNothingToShow() {
         whenever(apsPlugin.lastAPSResult).thenReturn(null)
 
         val sut = viewModel()
 
-        assertThat(sut.uiState.value.statusMessage).isEqualTo("Not available")
+        assertThat(sut.uiState.value.statusMessage).isEqualTo("No loop result yet")
         assertThat(sut.uiState.value.sections).isEmpty()
+    }
+
+    @Test
+    fun uiState_fallsBackToNsSuggested_onClientWithoutApsResult() {
+        // Client: the engine never runs (lastAPSResult stays null); the last NS-synced suggested RT
+        // still carries the decision, so the page shows it instead of a permanent "Not available".
+        whenever(apsPlugin.lastAPSResult).thenReturn(null)
+        val sut = viewModel(suggestedProvider = {
+            RT(
+                runningDynamicIsf = false,
+                reason = StringBuilder("COB: 0; autocfg=applied=1; sleep=AWAKE; "),
+                eventualBG = 6.1,
+                targetBG = 5.6
+            )
+        })
+
+        val state = sut.uiState.value
+        assertThat(state.statusMessage).isEmpty()
+        assertThat(state.sections.map { it.title }).containsExactly(
+            CoreUiStrings.result,                 // group header
+            ApsStrings.openapsma_autoconfig_label,
+            CoreUiStrings.result,                 // result rows
+            ApsStrings.openapsma_request_label
+        ).inOrder()
+        val resultRows = state.sections
+            .last { it.title == CoreUiStrings.result }.rows.associate { it.key to it.value }
+        assertThat(resultRows["eventualBG"]).isEqualTo("6.1")
+        assertThat(resultRows["targetBG"]).isEqualTo("5.6")
+        val request = state.sections.last { it.title == ApsStrings.openapsma_request_label }
+        assertThat(request.rows).containsExactly(KeyValueRow("", "COB: 0; autocfg=applied=1; sleep=AWAKE; "))
     }
 
     @Test

@@ -297,8 +297,14 @@ fun ProfileManagementScreen(
                             // leave too little room for the values below, which then sit under the
                             // toolbar. Shrink the card there; wider screens keep the old height.
                             val cardHeight = if (maxWidth < 360.dp) 86.dp else PROFILE_CARD_HEIGHT
+                            // The whole page scrolls together: with the carousel pinned, a small screen
+                            // left the profile viewer only a cramped strip of the height. One scroll
+                            // keeps the carousel, the viewer and the toolbar clearance reachable in
+                            // full; the Scaffold's content padding already carries the system-bar insets.
                             Column(
-                                modifier = Modifier.fillMaxSize()
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState())
                             ) {
                             // Profile Carousel
                             val moveEarlierLabel = stringResource(CoreUiStrings.carousel_move_earlier)
@@ -375,12 +381,7 @@ fun ProfileManagementScreen(
 
                             // Profile Viewer
                             uiState.selectedProfile?.let { profile ->
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .weight(1f)
-                                        .verticalScroll(rememberScrollState())
-                                ) {
+                                Column(modifier = Modifier.fillMaxWidth()) {
                                     val compareData = uiState.compareData
                                     if (compareData != null) {
                                         ProfileCompareContent(

@@ -7,6 +7,7 @@ import app.aaps.core.interfaces.aps.RT
 import app.aaps.core.interfaces.db.PersistenceLayer
 import app.aaps.core.interfaces.iob.IobCobCalculator
 import app.aaps.core.interfaces.nsclient.ProcessedDeviceStatusData
+import app.aaps.core.interfaces.overview.ActivityMode
 import app.aaps.core.interfaces.overview.BoostTier
 import app.aaps.core.interfaces.pump.PumpEnactResult
 import app.aaps.core.interfaces.stats.TddCalculator
@@ -126,5 +127,29 @@ internal class BoostOverviewDataProviderTest {
         val nsRt = boostRt().apply { timestamp = now - 40 * 60_000L }
         val status = provider(lastRunAgeMs = 40 * 60_000L, rt = boostRt(), nsRt = nsRt, nsBoost = record("COMMITTED")).getBoostStatus()
         assertThat(status.boostRecord).isNull()
+    }
+
+    @Test
+    fun `a follower mirrors the activity tag from the synced reason`() = runTest {
+        // The engine appends the activity tag to the reason (OpenAPSBoostPlugin), because a follower
+        // never sees the master's scriptDebug text — only the synced suggested RT.
+        val nsRt = boostRt().apply {
+            timestamp = now - 60_000L
+            reason = StringBuilder("COB: 0; activity=INACTIVE (profile 130%); ")
+        }
+        val status = provider(lastRunAgeMs = 40 * 60_000L, rt = boostRt(), nsRt = nsRt).getBoostStatus()
+        assertThat(status.activityMode).isEqualTo(ActivityMode.INACTIVE)
+        assertThat(status.activityDetail).isEqualTo("INACTIVE - 130%")
+    }
+
+    @Test
+    fun `a follower sees the boost gate state from the activity tag`() = runTest {
+        val nsRt = boostRt().apply {
+            timestamp = now - 60_000L
+            reason = StringBuilder("COB: 0; activity=OFF (Outside boost time window); ")
+        }
+        val status = provider(lastRunAgeMs = 40 * 60_000L, rt = boostRt(), nsRt = nsRt).getBoostStatus()
+        assertThat(status.activityMode).isEqualTo(ActivityMode.BOOST_OFF)
+        assertThat(status.activityDetail).isEqualTo("Outside boost time window")
     }
 }

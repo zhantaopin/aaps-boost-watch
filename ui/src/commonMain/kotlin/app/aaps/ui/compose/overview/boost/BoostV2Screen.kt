@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -238,9 +237,8 @@ private fun TopNavBar(
             .fillMaxWidth()
             .padding(vertical = 2.dp)
     ) {
-        IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(CoreUiStrings.back), tint = BoostV2Colors.textPrimary)
-        }
+        // No back arrow: leaving is via the system back gesture/key, which triggers the host's
+        // leave-confirmation dialog, or the drawer menu back to the standard overview.
         IconButton(onClick = onMenu) {
             Icon(Icons.Default.Menu, contentDescription = stringResource(CoreUiStrings.open_navigation), tint = BoostV2Colors.textPrimary)
         }
@@ -272,18 +270,32 @@ private fun TopNavBar(
             }
             Spacer(Modifier.width(2.dp))
         }
-        // Current basal chip (TBR-aware) → basal info dialog
-        uiState.basalDisplay?.let { basal ->
-            Text(
-                text = basal,
-                color = BoostV2Colors.textSecondary,
-                fontSize = 11.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        // Current basal chip (TBR-aware) → basal info dialog. Two lines so small screens fit both the
+        // rate and the minutes left; without a TBR only the rate line shows. basalDisplay is the
+        // accessibility label.
+        uiState.basalRateDisplay?.let { basal ->
+            Column(
                 modifier = Modifier
-                    .clickable(onClickLabel = basal) { onBasalInfo() }
-                    .padding(horizontal = 6.dp, vertical = 4.dp)
-            )
+                    .clickable(onClickLabel = uiState.basalDisplay ?: basal) { onBasalInfo() }
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
+            ) {
+                Text(
+                    text = basal,
+                    color = BoostV2Colors.textSecondary,
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                uiState.basalMinutesDisplay?.let { minutes ->
+                    Text(
+                        text = minutes,
+                        color = BoostV2Colors.labelGrey,
+                        fontSize = 9.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
         }
         // AID status + dot → loop dialog
         Row(

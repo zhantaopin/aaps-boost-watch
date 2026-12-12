@@ -2020,6 +2020,14 @@ open class OpenAPSBoostPlugin @Inject constructor(
             if (recoveryCapThisCycle) {
                 it.reason.append("recTT=1; ")
             }
+            // Activity tag for NS consumers: a follower never sees this phone's scriptDebug text,
+            // but the reason rides in the synced suggested RT. "activity=INACTIVE (profile 130%)"
+            // keeps the Boost overview's exercise entry current on clients; "activity=OFF (...)"
+            // carries the gate reason verbatim.
+            it.reason.append(
+                if (activityResult.boostActive) "activity=${activityResult.activityState} (profile ${activityResult.profileSwitch}%); "
+                else "activity=OFF (${activityResult.debugReason.substringAfter("✗ BOOST INACTIVE: ").trim().lineSequence().first()}); "
+            )
             // Volume-weighted dose shadow. Read-only: the blend it proposes and the working
             // behind it, so the paired estimates accumulate from the first cycle.
             isfResult.vwaTddShadow?.let { v ->
