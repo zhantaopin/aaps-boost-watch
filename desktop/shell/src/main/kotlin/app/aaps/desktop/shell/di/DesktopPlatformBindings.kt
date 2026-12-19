@@ -3,10 +3,12 @@ package app.aaps.desktop.shell.di
 import app.aaps.core.interfaces.configuration.Config
 import app.aaps.core.interfaces.logging.AAPSLogger
 import app.aaps.core.interfaces.logging.L
+import app.aaps.core.interfaces.logging.LoggerUtils
 import app.aaps.core.interfaces.notifications.SystemNotificationPlatform
 import app.aaps.core.interfaces.resources.TextResolver
 import app.aaps.core.interfaces.sharedPreferences.KeyValueStore
 import app.aaps.core.interfaces.utils.DateUtil
+import app.aaps.core.keys.interfaces.Preferences
 import app.aaps.desktop.shell.appIconResource
 import app.aaps.desktop.shell.config.DesktopClientConfig
 import app.aaps.desktop.shell.loadAwtAppIcon
@@ -14,6 +16,7 @@ import app.aaps.desktop.shell.platform.DesktopSystemNotificationPlatform
 import app.aaps.desktop.shell.secure.DesktopStorage
 import app.aaps.desktop.shell.secure.KeyVault
 import app.aaps.implementation.logging.AAPSLoggerDesktop
+import app.aaps.implementation.logging.LoggerUtilsDesktop
 import app.aaps.shared.impl.utils.DateUtilImpl
 import app.aaps.shared.impl.utils.JvmDateFormatPlatform
 import dev.zacsweers.metro.AppScope
@@ -43,6 +46,14 @@ object DesktopPlatformBindings {
     @SingleIn(AppScope::class)
     // `L` is deferred: it reads Preferences, which needs a logger. See IosPlatformBindings.
     fun logger(logConfig: () -> L): AAPSLogger = AAPSLoggerDesktop(logConfig = logConfig)
+
+    /**
+     * The log level the maintenance screen shows and changes. The same provider `IosPlatformBindings`
+     * states for iOS: without it the desktop graph has no `LoggerUtils` and cannot build.
+     */
+    @Provides
+    @SingleIn(AppScope::class)
+    fun loggerUtils(preferences: Preferences): LoggerUtils = LoggerUtilsDesktop(preferences)
 
     /**
      * The encrypted settings store next to the database, which `PreferencesImpl` sits on unchanged.
