@@ -468,7 +468,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
          * evaluated). Cost side: 10% genuine post-hypo meals, median 0.15U under-delivery, zero
          * double-dips. Verdict SHIP.
          *
-         * WHY inherit V1 (alignment is load-bearing): the 75 mg/dL / 45-min window is deliberately the
+         * WHY inherit V1 (alignment is load-bearing): the 80 mg/dL / 45-min window is deliberately the
          * SAME constant + source value as V1's post-rescue tier guard (DetermineBasalBoost Fix A v2),
          * so whenever this cap binds, v1WouldDose is by construction the hypo-restrained dose — the cap
          * inherits V1's restraint instead of inventing a second, divergent notion of "post-rescue".

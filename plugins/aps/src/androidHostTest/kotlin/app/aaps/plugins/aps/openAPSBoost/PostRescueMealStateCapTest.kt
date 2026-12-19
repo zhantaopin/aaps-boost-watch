@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test
  * Pattern: severe hypo, unannounced rescue carbs, rebound. V6 CONFIRMED delivered more than V1's
  * 45-min post-rescue tier guard had allowed the base engine; the meal-state exemption discarded
  * that restraint. Inside the
- * post-rescue window (recentLowBG45Min < 75, SAME value + threshold as V1's tier guard) the
+ * post-rescue window (recentLowBG45Min < 80, SAME value + threshold as V1's tier guard) the
  * exemption is now suppressed, so CONFIRMED/COMMITTED inherit V1's hypo-restrained dose.
  * DB backtest: 27% of removed insulin sits ahead of a second low <70 (vs 14-19%
  * for other levers); cost 10% genuine post-hypo meals at 0.15U median under-delivery.
@@ -60,9 +60,11 @@ class PostRescueMealStateCapTest {
         assertThat(r.capNote).isEmpty()
     }
 
-    @Test fun `shared threshold stays aligned with V1's tier guard at 75`() {
+    @Test fun `shared threshold stays aligned with V1's tier guard at 80`() {
         // Alignment is load-bearing: the plugin's window predicate and V1's Fix A v2 tier block
         // both read this constant, so the V6 cap engages exactly when V1's dose is restrained.
-        assertThat(DetermineBasalBoost.POST_RESCUE_LOW_THRESHOLD_MGDL).isEqualTo(75.0)
+        // Widened from 75: a rolling min of exactly 75 with the strict `<` check left the guard
+        // off and a full-size SMB fired into a rescue-carb rebound (observed live 2026-12-19).
+        assertThat(DetermineBasalBoost.POST_RESCUE_LOW_THRESHOLD_MGDL).isEqualTo(80.0)
     }
 }

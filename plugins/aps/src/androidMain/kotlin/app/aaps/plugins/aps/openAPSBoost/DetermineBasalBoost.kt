@@ -41,8 +41,10 @@ class DetermineBasalBoost @Inject constructor(
          *    hypo-restrained V1 dose (post-rescue meal-state cap).
          * The alignment is load-bearing: sharing one constant guarantees the V6 cap engages
          * exactly when (and only when) V1's dose is the restrained one it inherits.
+         * 80 mg/dL (4.4 mmol/L), widened from 75: a rolling min of exactly 75 with the strict
+         * `<` check left both guards off and a full-size SMB fired into a rescue-carb rebound.
          */
-        const val POST_RESCUE_LOW_THRESHOLD_MGDL = 75.0
+        const val POST_RESCUE_LOW_THRESHOLD_MGDL = 80.0
 
         /**
          * Reason tag written when determine_basal sets a zero temp for a low: BG or minGuardBG below the
@@ -1524,7 +1526,7 @@ class DetermineBasalBoost @Inject constructor(
 
                 // v4.4.4 hotfix Fix A v2 (ported to V1): post-rescue tier block.
                 // Blocks T3 (UAM_BOOST), T4 (UAM_HIGH_BOOST), and T5 (PERCENT_SCALE) when the
-                // 45-min rolling-min BG is below 75. See DetermineBasalBoostV3MLG3 for full
+                // 45-min rolling-min BG is below 80. See DetermineBasalBoostV3MLG3 for full
                 // backtest rationale — same 45-min window and tier scope as v4.4.4 acting layer.
                 val inPostRescueWindow = recentLowBG45Min < POST_RESCUE_LOW_THRESHOLD_MGDL
                 if (inPostRescueWindow) {
