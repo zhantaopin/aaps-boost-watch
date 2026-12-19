@@ -311,6 +311,10 @@ private fun startPlugins(graph: DesktopAppGraph) {
     val plugins = graph.contributedPlugins.entries.sortedBy { it.key }.map { it.value }
     graph.pluginStore.plugins = plugins
     graph.configBuilder.initialize()
+    // Standalone automation runtime, the same call `MainApp` makes on Android. On this client the
+    // processing loop stays off: it is gated by `config.APS`, which is false here. Rules are loaded,
+    // shown and editable, and the master runs them - a follower never fires one itself.
+    graph.automationRuntime.start()
     // The periodic housekeeping Android gets from KeepAliveWorker. The work is shared; only the
     // trigger is not, because there is no WorkManager here.
     graph.periodicMaintenance.start(graph.appScope)
@@ -475,11 +479,11 @@ private fun AapsDesktopApp(graph: DesktopAppGraph, appIcon: Painter, appName: St
                     rxBus = graph.rxBus,
                     activePlugin = graph.activePlugin,
                     pluginPermissions = graph.pluginPermissions,
-                    // Passed so the rules can be read and edited here. The runtime is deliberately
-                    // NOT started on a client: `MainApp` calls `automationRuntime.start()`, this shell
-                    // does not, and that is the design - a follower edits definitions and the master
-                    // runs them. Do not "fix" the missing start() call; it would give a second machine
-                    // the power to fire the same rules.
+                    // Passed so the rules can be read and edited here. The runtime IS started on this
+                    // client: the startup above calls `automationRuntime.start()`, the same call
+                    // `MainApp` makes on Android. Loading definitions runs on every flavor; the
+                    // processing loop is gated by `config.APS`, which is false here, so a follower
+                    // never fires a rule itself - the master runs them.
                     automationRuntime = graph.automationRuntime,
                     preferences = graph.preferences,
                     rh = graph.textResolver,

@@ -20,8 +20,8 @@ import app.aaps.ios.shell.di.GeneratedStringOwners
  * ## What Android also does here, and this does not yet
  *
  * `MainApp` migrates preferences, re-reads the profile repository, vacuums the database, starts the
- * running-mode reconciler and expiry schedulers, starts the automation runtime and runs data
- * migrations - all in the background, behind the splash screen that `AapsAppRoot` shows until
+ * running-mode reconciler and expiry schedulers and runs data migrations - all in the background,
+ * behind the splash screen that `AapsAppRoot` shows until
  * `config.initCompleted()`. None of that is wired up here yet. `IosClientConfig` reports
  * initialization done from the start, so the splash does not appear at all.
  */
@@ -30,7 +30,13 @@ internal class IosAppStartup(
     private val registry: PluginRegistry,
     private val contributedPlugins: Map<Int, PluginBase>,
     /** Starts the shared periodic housekeeping. A lambda so a test can run this without building it. */
-    private val startPeriodicWork: () -> Unit
+    private val startPeriodicWork: () -> Unit,
+    /**
+     * Starts the automation runtime. Loading definitions runs on every flavor; the processing loop
+     * is master-only, so a follower loads and edits rules while the master runs them. A lambda so a
+     * test can run this without building it.
+     */
+    private val startAutomation: () -> Unit
 ) {
 
     fun run() {
@@ -59,6 +65,11 @@ internal class IosAppStartup(
         // than the race it closes. Whoever wires up the splash screen described above should move this
         // off the main thread and then wait, like Android does.
         registry.initializeConfig()
+
+        // Standalone automation runtime, the same call `MainApp` makes on Android. On this client
+        // the processing loop stays off: it is gated by `config.APS`, which is false here. Rules are
+        // loaded, shown and editable, and the master runs them - a follower never fires one itself.
+        startAutomation()
 
         // The periodic housekeeping Android gets from KeepAliveWorker: the missed-reading alarm,
         // snooze shortening, and log and database trimming. The work is shared; only the trigger is

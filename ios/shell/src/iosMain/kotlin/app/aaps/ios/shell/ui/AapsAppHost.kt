@@ -180,7 +180,13 @@ private fun startApp(nsSocketFactory: NsSocketFactory): StartedApp {
 
     // Before the composition, not beside it: the first view model built reads the active pump, and
     // an empty plugin list there throws from a coroutine and takes the process with it.
-    IosAppStartup(logger, PluginStoreRegistry(graph.pluginStore, graph.configBuilder), graph.contributedPlugins) { graph.periodicMaintenance.start(graph.appScope) }.run()
+    IosAppStartup(
+        logger,
+        PluginStoreRegistry(graph.pluginStore, graph.configBuilder),
+        graph.contributedPlugins,
+        startPeriodicWork = { graph.periodicMaintenance.start(graph.appScope) },
+        startAutomation = { graph.automationRuntime.start() }
+    ).run()
 
     // Attach to the notification centre. Registering a category only records it now, so that building
     // the graph does not need an app bundle - see `IosNotificationDelegate.install`. It is done here
@@ -473,11 +479,11 @@ private fun AapsApp(app: StartedApp) {
                     rxBus = graph.rxBus,
                     activePlugin = graph.activePlugin,
                     pluginPermissions = graph.pluginPermissions,
-                    // Passed so the rules can be read and edited here. The runtime is deliberately
-                    // NOT started on a client: `MainApp` calls `automationRuntime.start()`, this shell
-                    // does not, and that is the design - a follower edits definitions and the master
-                    // runs them. Do not "fix" the missing start() call; it would give a second machine
-                    // the power to fire the same rules.
+                    // Passed so the rules can be read and edited here. The runtime IS started on this
+                    // client: `IosAppStartup` calls `automationRuntime.start()`, the same call `MainApp`
+                    // makes on Android. Loading definitions runs on every flavor; the processing loop is
+                    // gated by `config.APS`, which is false here, so a follower never fires a rule
+                    // itself - the master runs them.
                     automationRuntime = graph.automationRuntime,
                     preferences = graph.preferences,
                     rh = graph.textResolver,

@@ -108,7 +108,7 @@ class IosAppStartupTest {
 
     private fun run(plugins: Map<Int, PluginBase>): RecordingRegistry {
         val registry = RecordingRegistry()
-        IosAppStartup(SilentLogger, registry, plugins, startPeriodicWork = {}).run()
+        IosAppStartup(SilentLogger, registry, plugins, startPeriodicWork = {}, startAutomation = {}).run()
         return registry
     }
 
